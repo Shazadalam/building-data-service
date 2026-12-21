@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Full check
+        run: ./testBuilding/gradlew -p testBuilding build
+
+  human-owned-files:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Block changes to human-owned files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          if printf '%s' "$PR_LABELS" | jq -e 'index("human-owned-change")' >/dev/null; then
+            echo "Label human-owned-change present; skipping check."
+            exit 0
+          fi
+          changed="$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA" | grep -E '^(\.claude/|\.github/|CLAUDE\.md$|docs/workflow\.md$|testBuilding/src/test/java/acceptance/)' || true)"
+          if [ -n "$changed" ]; then
+            echo "Human-owned files changed without the human-owned-change label:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "No human-owned files changed."
+
+  smoke:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build jar
+        run: ./testBuilding/gradlew -p testBuilding bootJar
+      - name: Smoke test
+        run: bash .github/smoke.sh
+      - name: Tag release
+        env:
+          TAG: v0.1.${{ github.run_number }}
+        run: |
+          git tag "$TAG"
+          git push origin "$TAG"

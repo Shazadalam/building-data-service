@@ -3,6 +3,7 @@ package com.building.data.services.testBuilding.elements;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import com.building.data.services.testBuilding.TestBuildingApplication;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.SpringApplication;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.ClassPathResource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,7 +50,8 @@ class ElementRepositoryTests {
 			,"properties":{}    | ''                  | missing field 'properties'
 			"name":"Wall"       | "name":" "          | missing field 'name'
 			"WALL"              | "ROOF"              | unknown category 'ROOF'
-			"Level 1"           | "Level 9"           | unknown level 'Level 9'
+			"Level 1"           | "Level 4"           | unknown level 'Level 4'
+			"name":"Wall"       | "name":5            | field 'name' must be a string
 			"properties":{}     | "properties":{"a":1} | property 'a' must be a string
 			""")
 	void badElementIsRejectedByName(String target, String replacement, String problem) {
@@ -64,7 +67,23 @@ class ElementRepositoryTests {
 
 	@Test
 	void invalidJsonIsRejected() {
-		assertThatThrownBy(() -> load("[{")).isInstanceOf(RuntimeException.class);
+		assertThatThrownBy(() -> load("[{")).hasMessageStartingWith("Cannot read elements from ");
+	}
+
+	@Test
+	void repeatedKeyIsRejected() {
+		assertThatThrownBy(() -> load("[" + VALID.replace("{}", "{\"a\":\"1\",\"a\":\"2\"}") + "]"))
+				.hasMessageStartingWith("Cannot read elements from ")
+				.hasMessageContaining("Duplicate");
+	}
+
+	@Test
+	void shippedDataCoversAllLevelsAndTheRoomFromTheSpec() {
+		ElementRepository repository = new ElementRepository(new ClassPathResource("data/elements.json"));
+
+		assertThat(repository.findAll()).extracting(Element::level).contains("Level 1", "Level 2", "Level 3");
+		assertThat(repository.findById("room-L3-010")).contains(new Element("room-L3-010", Category.ROOM,
+				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5"))));
 	}
 
 	@Test

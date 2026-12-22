@@ -16,6 +16,8 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Repository;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,10 +44,14 @@ public class ElementRepository {
 	private static Map<String, Element> load(Resource source) {
 		JsonNode root;
 		try (InputStream in = source.getInputStream()) {
-			root = JsonMapper.builder().build().readTree(in);
+			root = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build().readTree(in);
 		}
 		catch (IOException e) {
 			throw new UncheckedIOException("Cannot read elements from " + source.getDescription(), e);
+		}
+		catch (JacksonException e) {
+			throw new IllegalStateException(
+					"Cannot read elements from " + source.getDescription() + ": " + e.getOriginalMessage(), e);
 		}
 		if (!root.isArray()) {
 			throw new IllegalStateException("Elements file must contain a JSON array: " + source.getDescription());
@@ -76,7 +82,10 @@ public class ElementRepository {
 
 	private static String text(JsonNode node, String field, String element) {
 		JsonNode value = node.get(field);
-		if (value == null || !value.isString() || value.stringValue().isBlank()) {
+		if (value != null && !value.isNull() && !value.isString()) {
+			throw new IllegalStateException("Element " + element + ": field '" + field + "' must be a string");
+		}
+		if (value == null || value.isNull() || value.stringValue().isBlank()) {
 			throw new IllegalStateException("Element " + element + ": missing field '" + field + "'");
 		}
 		return value.stringValue();

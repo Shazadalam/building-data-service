@@ -93,7 +93,10 @@ public class ElementRepository {
 
 	private static List<Property> properties(JsonNode node, String id) {
 		JsonNode object = node.get("properties");
-		if (object == null || !object.isObject()) {
+		if (object != null && !object.isNull() && !object.isObject()) {
+			throw new IllegalStateException("Element " + id + ": field 'properties' must be an object");
+		}
+		if (object == null || object.isNull()) {
 			throw new IllegalStateException("Element " + id + ": missing field 'properties'");
 		}
 		List<Property> properties = new ArrayList<>();

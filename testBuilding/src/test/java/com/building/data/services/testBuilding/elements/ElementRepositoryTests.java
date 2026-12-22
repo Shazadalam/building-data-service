@@ -53,6 +53,7 @@ class ElementRepositoryTests {
 			"Level 1"           | "Level 4"           | unknown level 'Level 4'
 			"name":"Wall"       | "name":5            | field 'name' must be a string
 			"properties":{}     | "properties":{"a":1} | property 'a' must be a string
+			"properties":{}     | "properties":[]      | field 'properties' must be an object
 			""")
 	void badElementIsRejectedByName(String target, String replacement, String problem) {
 		assertThatThrownBy(() -> load("[" + VALID.replace(target, replacement) + "]"))
@@ -63,6 +64,11 @@ class ElementRepositoryTests {
 	void elementWithoutIdIsNamedByPosition() {
 		assertThatThrownBy(() -> load("[" + VALID + "," + VALID.replace("\"id\":\"wall-1\",", "") + "]"))
 				.hasMessage("Element at index 1: missing field 'id'");
+	}
+
+	@Test
+	void rootThatIsNotAnArrayIsRejected() {
+		assertThatThrownBy(() -> load("{}")).hasMessageStartingWith("Elements file must contain a JSON array");
 	}
 
 	@Test

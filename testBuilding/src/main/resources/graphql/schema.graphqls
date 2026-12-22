@@ -1,0 +1,16 @@
+type Query {
+  elements: [Element!]!
+  element(id: ID!): Element
+}
+
+type Element {
+  id: ID!
+  category: Category!
+  name: String!
+  level: String!
+  properties: [Property!]!
+}
+
+enum Category { WALL DOOR WINDOW ROOM }
+
+type Property { name: String! value: String! }

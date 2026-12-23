@@ -9,6 +9,8 @@ type Element {
   name: String!
   level: String!
   properties: [Property!]!
+  host: Element
+  hosted: [Element!]!
 }
 
 enum Category { WALL DOOR WINDOW ROOM }

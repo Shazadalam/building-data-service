@@ -41,7 +41,7 @@ class ElementRepositoryTests {
 		ElementRepository repository = load("[" + String.join(",",
 				VALID.replace("wall-1", "b"),
 				VALID.replace("wall-1", "a").replace("Level 1", "Level 2"),
-				VALID.replace("wall-1", "c").replace("WALL", "DOOR")) + "]");
+				VALID.replace("wall-1", "c").replace("\"WALL\"", "\"DOOR\",\"hostId\":\"b\"")) + "]");
 
 		assertThat(repository.findAll(null, null)).extracting(Element::id).containsExactly("b", "a", "c");
 		assertThat(repository.findAll(Category.WALL, null)).extracting(Element::id).containsExactly("b", "a");
@@ -49,6 +49,40 @@ class ElementRepositoryTests {
 		assertThat(repository.findAll(Category.WALL, "Level 1")).extracting(Element::id).containsExactly("b");
 		assertThat(repository.findAll(null, "level 1")).isEmpty();
 		assertThat(repository.findAll(null, "")).isEmpty();
+	}
+
+	private static String element(String id, String category, String level, String hostId) {
+		String json = VALID.replace("wall-1", id).replace("WALL", category).replace("Level 1", level);
+		return hostId == null ? json : json.replace("{\"id\"", "{\"hostId\":" + hostId + ",\"id\"");
+	}
+
+	@Test
+	void linksOpeningsToWallsListedLaterInLoadOrder() {
+		ElementRepository repository = load("[" + String.join(",",
+				element("window-b", "WINDOW", "Level 1", "\"wall-1\""),
+				element("door-a", "DOOR", "Level 1", "\"wall-1\""),
+				VALID) + "]");
+
+		assertThat(repository.findHosted("wall-1")).extracting(Element::id).containsExactly("window-b", "door-a");
+		assertThat(repository.findHosted("door-a")).isEmpty();
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', nullValues = "NONE", textBlock = """
+			DOOR   | Level 1 | NONE         | missing field 'hostId'
+			WINDOW | Level 1 | NONE         | missing field 'hostId'
+			DOOR   | Level 1 | "nope"       | host 'nope' does not exist
+			DOOR   | Level 1 | "room-1"     | host 'room-1' is not a wall
+			DOOR   | Level 2 | "wall-1"     | host 'wall-1' is on another level
+			WALL   | Level 1 | "wall-1"     | a WALL cannot have a hostId
+			ROOM   | Level 1 | "wall-1"     | a ROOM cannot have a hostId
+			DOOR   | Level 1 | 5            | field 'hostId' must be a string
+			""")
+	void badHostIsRejectedByName(String category, String level, String hostId, String problem) {
+		String json = "[" + String.join(",", VALID, element("room-1", "ROOM", "Level 1", null),
+				element("x", category, level, hostId)) + "]";
+
+		assertThatThrownBy(() -> load(json)).hasMessage("Element x: " + problem);
 	}
 
 	@Test
@@ -104,7 +138,7 @@ class ElementRepositoryTests {
 
 		assertThat(repository.findAll(null, null)).extracting(Element::level).contains("Level 1", "Level 2", "Level 3");
 		assertThat(repository.findById("room-L3-010")).contains(new Element("room-L3-010", Category.ROOM,
-				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5"))));
+				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5")), null));
 	}
 
 	@Test

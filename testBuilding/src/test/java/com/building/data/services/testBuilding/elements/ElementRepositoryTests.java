@@ -102,7 +102,7 @@ class ElementRepositoryTests {
 	void shippedDataCoversAllLevelsAndTheRoomFromTheSpec() {
 		ElementRepository repository = new ElementRepository(new ClassPathResource("data/elements.json"));
 
-		assertThat(repository.findAll()).extracting(Element::level).contains("Level 1", "Level 2", "Level 3");
+		assertThat(repository.findAll(null, null)).extracting(Element::level).contains("Level 1", "Level 2", "Level 3");
 		assertThat(repository.findById("room-L3-010")).contains(new Element("room-L3-010", Category.ROOM,
 				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5"))));
 	}

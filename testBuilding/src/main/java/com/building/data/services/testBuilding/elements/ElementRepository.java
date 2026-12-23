@@ -37,6 +37,14 @@ public class ElementRepository {
 		return List.copyOf(byId.values());
 	}
 
+	/** Elements matching both arguments, in load order. A null argument matches everything. */
+	public List<Element> findAll(Category category, String level) {
+		return byId.values().stream()
+				.filter(e -> category == null || e.category() == category)
+				.filter(e -> level == null || e.level().equals(level))
+				.toList();
+	}
+
 	public Optional<Element> findById(String id) {
 		return Optional.ofNullable(byId.get(id));
 	}

@@ -16,8 +16,8 @@ public class ElementController {
 	}
 
 	@QueryMapping
-	public List<Element> elements() {
-		return repository.findAll();
+	public List<Element> elements(@Argument Category category, @Argument String level) {
+		return repository.findAll(category, level);
 	}
 
 	@QueryMapping

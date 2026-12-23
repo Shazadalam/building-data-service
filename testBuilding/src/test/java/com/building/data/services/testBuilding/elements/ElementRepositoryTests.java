@@ -37,6 +37,21 @@ class ElementRepositoryTests {
 	}
 
 	@Test
+	void filtersByCategoryAndLevelKeepingLoadOrder() {
+		ElementRepository repository = load("[" + String.join(",",
+				VALID.replace("wall-1", "b"),
+				VALID.replace("wall-1", "a").replace("Level 1", "Level 2"),
+				VALID.replace("wall-1", "c").replace("WALL", "DOOR")) + "]");
+
+		assertThat(repository.findAll(null, null)).extracting(Element::id).containsExactly("b", "a", "c");
+		assertThat(repository.findAll(Category.WALL, null)).extracting(Element::id).containsExactly("b", "a");
+		assertThat(repository.findAll(null, "Level 1")).extracting(Element::id).containsExactly("b", "c");
+		assertThat(repository.findAll(Category.WALL, "Level 1")).extracting(Element::id).containsExactly("b");
+		assertThat(repository.findAll(null, "level 1")).isEmpty();
+		assertThat(repository.findAll(null, "")).isEmpty();
+	}
+
+	@Test
 	void duplicateIdIsRejected() {
 		assertThatThrownBy(() -> load("[" + VALID + "," + VALID + "]"))
 				.hasMessage("Element wall-1: duplicate id");

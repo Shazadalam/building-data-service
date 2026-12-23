@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -29,8 +30,13 @@ public class ElementRepository {
 
 	private final Map<String, Element> byId;
 
+	private final Map<String, List<Element>> hostedByWall;
+
 	public ElementRepository(@Value("${elements.location:classpath:data/elements.json}") Resource source) {
 		this.byId = load(source);
+		this.hostedByWall = byId.values().stream()
+				.filter(e -> e.hostId() != null)
+				.collect(Collectors.groupingBy(Element::hostId, Collectors.toUnmodifiableList()));
 	}
 
 	/** Elements matching both arguments, in load order. A null argument matches everything. */
@@ -43,6 +49,11 @@ public class ElementRepository {
 
 	public Optional<Element> findById(String id) {
 		return Optional.ofNullable(byId.get(id));
+	}
+
+	/** Doors and windows in the given wall, in load order. */
+	public List<Element> findHosted(String wallId) {
+		return hostedByWall.getOrDefault(wallId, List.of());
 	}
 
 	private static Map<String, Element> load(Resource source) {
@@ -67,7 +78,33 @@ public class ElementRepository {
 				throw new IllegalStateException("Element " + element.id() + ": duplicate id");
 			}
 		}
+		elements.values().forEach(e -> checkHost(e, elements));
 		return Collections.unmodifiableMap(elements);
+	}
+
+	/** Runs after every element is read, so a host may come later in the file. */
+	private static void checkHost(Element element, Map<String, Element> elements) {
+		String hostId = element.hostId();
+		boolean opening = element.category() == Category.DOOR || element.category() == Category.WINDOW;
+		String problem = null;
+		if (!opening) {
+			problem = hostId == null ? null : "a " + element.category() + " cannot have a hostId";
+		}
+		else if (hostId == null) {
+			problem = "missing field 'hostId'";
+		}
+		else if (!elements.containsKey(hostId)) {
+			problem = "host '" + hostId + "' does not exist";
+		}
+		else if (elements.get(hostId).category() != Category.WALL) {
+			problem = "host '" + hostId + "' is not a wall";
+		}
+		else if (!elements.get(hostId).level().equals(element.level())) {
+			problem = "host '" + hostId + "' is on another level";
+		}
+		if (problem != null) {
+			throw new IllegalStateException("Element " + element.id() + ": " + problem);
+		}
 	}
 
 	private static Element parse(JsonNode node, int index) {
@@ -81,7 +118,9 @@ public class ElementRepository {
 		if (!LEVELS.contains(level)) {
 			throw new IllegalStateException("Element " + id + ": unknown level '" + level + "'");
 		}
-		return new Element(id, Category.valueOf(category), name, level, properties(node, id));
+		JsonNode host = node.get("hostId");
+		String hostId = host == null || host.isNull() ? null : text(node, "hostId", id);
+		return new Element(id, Category.valueOf(category), name, level, properties(node, id), hostId);
 	}
 
 	private static String text(JsonNode node, String field, String element) {

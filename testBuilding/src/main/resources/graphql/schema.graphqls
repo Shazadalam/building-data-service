@@ -1,5 +1,5 @@
 type Query {
-  elements: [Element!]!
+  elements(category: Category, level: String): [Element!]!
   element(id: ID!): Element
 }
 

@@ -73,7 +73,9 @@ class ElementRepositoryTests {
 			WINDOW | Level 1 | NONE         | missing field 'hostId'
 			DOOR   | Level 1 | "nope"       | host 'nope' does not exist
 			DOOR   | Level 1 | "room-1"     | host 'room-1' is not a wall
+			DOOR   | Level 1 | "x"          | host 'x' is not a wall
 			DOOR   | Level 2 | "wall-1"     | host 'wall-1' is on another level
+			WINDOW | Level 2 | "wall-1"     | host 'wall-1' is on another level
 			WALL   | Level 1 | "wall-1"     | a WALL cannot have a hostId
 			ROOM   | Level 1 | "wall-1"     | a ROOM cannot have a hostId
 			DOOR   | Level 1 | 5            | field 'hostId' must be a string

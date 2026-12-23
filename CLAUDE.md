@@ -15,5 +15,4 @@ Spring Boot 4 app (Java 21, Gradle) in `testBuilding/`. Exposes GraphQL, REST
 4. Never edit human-owned files: `.claude/`, `.github/`, `CLAUDE.md`,
    `docs/workflow.md`, `testBuilding/src/test/java/acceptance/`.
 5. Never weaken, skip, or delete a test.
-6. Keep the `Co-Authored-By` line on every commit.
-7. "Done" means the full check passed.
+6. "Done" means the full check passed.

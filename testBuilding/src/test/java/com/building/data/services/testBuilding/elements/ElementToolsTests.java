@@ -1,6 +1,7 @@
 package com.building.data.services.testBuilding.elements;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
@@ -29,6 +30,12 @@ class ElementToolsTests {
 		assertThat(wall.hostedIds()).containsExactly("z-door", "a-window");
 		assertThat(wall.hostId()).isNull();
 		assertThat(wall.properties()).containsExactly(new Property("a", "1"), new Property("b", "2"));
+	}
+
+	@Test
+	void everyFieldComesFromTheElement() {
+		assertThat(tools.getElement("a-window")).isEqualTo(new ElementView("a-window", Category.WINDOW, "Window",
+				"Level 1", List.of(), "wall-a", List.of()));
 	}
 
 	@Test

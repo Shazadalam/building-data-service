@@ -149,6 +149,52 @@ class RequestSizeAcceptanceTest {
     }
 
     @Test
+    void anAliasOf128CharactersIsAllowed() throws Exception {
+        String alias = "x".repeat(128);
+
+        HttpResponse<byte[]> response = graphql("{\"query\":\"{ elements { %s: id } }\"}".formatted(alias));
+
+        assertServed(response);
+        assertThat(text(response)).contains(alias);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{ %s: elements { id } }",
+            "{ elements { host { properties { %s: name } } } }",
+            "{ elements { ...F } } fragment F on Element { properties { %s: name } }"
+    })
+    void aLongerAliasIsAnErrorAndFetchesNothing(String query) throws Exception {
+        HttpResponse<byte[]> response = graphql("{\"query\":\"" + query.formatted("x".repeat(129)) + "\"}");
+
+        assertThat(text(response))
+                .contains("alias longer than 128 characters")
+                .doesNotContain("wall-L1-001");
+        verifyNoInteractions(repository);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{ elements { properties { %1$s } } } fragment F on Property { %2$s: name }",
+            "{ elements { %3$s } } fragment F on Property { %2$s: name }",
+            "{ %4$s } fragment F on Element { %2$s: name }"
+    })
+    void theLongestAliasInAFragmentStaysUnderFiveMegabytes(String shape) throws Exception {
+        String query = shape.formatted("...F ".repeat(97), "x".repeat(128),
+                numbered(49, "p%d: properties { ...F }"), numbered(49, "r%d: elements { ...F }"));
+
+        HttpResponse<byte[]> response = graphql("{\"query\":\"" + query + "\"}");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(text(response)).doesNotContain("\"errors\"");
+        assertThat(response.body().length).isLessThan(5_000_000);
+    }
+
+    private static String numbered(int count, String text) {
+        return IntStream.range(0, count).mapToObj(text::formatted).collect(Collectors.joining(" "));
+    }
+
+    @Test
     void mcpIsNotLimited() throws Exception {
         String initialize = """
                 {"jsonrpc":"2.0","id":1,"method":"initialize","params":{

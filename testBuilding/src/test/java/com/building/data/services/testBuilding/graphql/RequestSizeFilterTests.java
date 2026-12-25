@@ -1,0 +1,99 @@
+package com.building.data.services.testBuilding.graphql;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+
+import jakarta.servlet.ServletException;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class RequestSizeFilterTests {
+
+	private final RequestSizeFilter filter = new RequestSizeFilter("/graphql");
+
+	private final MockHttpServletResponse response = new MockHttpServletResponse();
+
+	private final MockFilterChain chain = new MockFilterChain();
+
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void bodyAtTheLimitReachesTheNextStepUnchanged(boolean withLength) throws Exception {
+		byte[] body = body(10_240);
+
+		filter("/graphql", body, withLength);
+
+		assertThat(this.response.getStatus()).isEqualTo(200);
+		assertThat(this.chain.getRequest().getInputStream().readAllBytes()).isEqualTo(body);
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void bodyOneByteOverIsRejected(boolean withLength) throws Exception {
+		filter("/graphql", body(10_241), withLength);
+
+		assertRejected();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/%67raphql", "/graph%71l", "/graphql;a=b" })
+	void otherSpellingsOfThePathAreLimited(String path) throws Exception {
+		filter(path, body(10_241), true);
+
+		assertRejected();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/mcp", "/version", "/graphql/other", "/graphqlx" })
+	void otherPathsAreNotLimited(String path) throws Exception {
+		filter(path, body(10_241), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(200);
+		assertThat(this.chain.getRequest().getInputStream().readAllBytes()).hasSize(10_241);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "/app" })
+	void theContextPathIsNotPartOfTheMatch(String contextPath) throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", contextPath + "/graphql");
+		request.setContextPath(contextPath);
+		request.setContent(body(10_241));
+
+		this.filter.doFilter(request, this.response, this.chain);
+
+		assertRejected();
+	}
+
+	/** Bytes that differ along the way, so a reordered or repeated chunk would show. */
+	private static byte[] body(int size) {
+		byte[] body = "0123456789".repeat(size / 10 + 1).getBytes(StandardCharsets.US_ASCII);
+		return Arrays.copyOf(body, size);
+	}
+
+	private void filter(String path, byte[] body, boolean withLength) throws ServletException, IOException {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", path) {
+			@Override
+			public int getContentLength() {
+				return withLength ? super.getContentLength() : -1;
+			}
+
+			@Override
+			public long getContentLengthLong() {
+				return withLength ? super.getContentLengthLong() : -1;
+			}
+		};
+		request.setContent(body);
+		this.filter.doFilter(request, this.response, this.chain);
+	}
+
+	private void assertRejected() {
+		assertThat(this.response.getStatus()).isEqualTo(413);
+		assertThat(this.chain.getRequest()).isNull();
+	}
+
+}

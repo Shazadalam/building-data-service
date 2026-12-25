@@ -47,6 +47,8 @@ It sends HTTP requests to `/graphql`.
 - `includeDeprecated` in schema introspection. graphql-java declares it as
   optional but answers `INTERNAL_ERROR` to a `null` (untested).
 - Lists and input objects: the schema has none as arguments (untested)
+- Documents that contain a `subscription`. The schema has none, and some of
+  them answer `500`, with or without a `null`. Left for a later spec.
 
 ## Open questions
 None.

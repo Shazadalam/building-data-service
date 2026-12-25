@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Supplier;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -20,6 +21,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Answers 413 to a GraphQL request body over {@link #MAX_BYTES}. A response repeats each
@@ -27,11 +31,16 @@ import org.springframework.web.util.pattern.PathPatternParser;
  * <p>
  * The body is counted as it is read, so a missing or wrong {@code Content-Length} makes
  * no difference.
+ * <p>
+ * Also answers 400 to a body that is the JSON value {@code null}, which would otherwise
+ * end in a server error. It is checked here because the body has already been read.
  */
 @Component
 class RequestSizeFilter extends OncePerRequestFilter {
 
 	static final int MAX_BYTES = 10_240;
+
+	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private final PathPattern graphQlPath;
 
@@ -54,7 +63,40 @@ class RequestSizeFilter extends OncePerRequestFilter {
 			response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 			return;
 		}
+		if (isJsonNull(body, charset(request))) {
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+			return;
+		}
 		chain.doFilter(new BufferedRequest(request, body), response);
+	}
+
+	/**
+	 * Tries the bytes as they are, where Jackson detects the Unicode encoding, and as text
+	 * in the declared charset, which is how Spring reads them.
+	 */
+	private static boolean isJsonNull(byte[] body, Charset declared) {
+		return isNull(() -> JSON.readTree(body)) || isNull(() -> JSON.readTree(new String(body, declared)));
+	}
+
+	private static boolean isNull(Supplier<JsonNode> read) {
+		try {
+			return read.get().isNull();
+		}
+		catch (JacksonException ex) {
+			// Not JSON: left for the GraphQL handler to reject.
+			return false;
+		}
+	}
+
+	/** The charset the request declares; UTF-8 if it declares none or one Java does not have. */
+	private static Charset charset(HttpServletRequest request) {
+		String encoding = request.getCharacterEncoding();
+		try {
+			return encoding == null ? StandardCharsets.UTF_8 : Charset.forName(encoding);
+		}
+		catch (IllegalArgumentException ex) {
+			return StandardCharsets.UTF_8;
+		}
 	}
 
 	/** Gives the rest of the chain the body that was already read. */

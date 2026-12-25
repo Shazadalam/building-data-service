@@ -89,6 +89,61 @@ class RequestSizeFilterTests {
 		assertThat(this.chain.getRequest().getReader().readLine()).isEqualTo("h\u00e9llo");
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "null", "  null  ", "null\n" })
+	void aNullBodyIsABadRequest(String body) throws Exception {
+		filter("/graphql", body.getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+		assertThat(this.chain.getRequest()).isNull();
+	}
+
+	@Test
+	void aNullBodyInAnotherEncodingIsABadRequest() throws Exception {
+		filter("/graphql", "null".getBytes(StandardCharsets.UTF_16), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "IBM037", "IBM500", "IBM1047" })
+	void aNullBodyIsReadInTheDeclaredCharset(String charset) throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/graphql");
+		request.setCharacterEncoding(charset);
+		request.setContent("null".getBytes(charset));
+
+		this.filter.doFilter(request, this.response, this.chain);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+		assertThat(this.chain.getRequest()).isNull();
+	}
+
+	@Test
+	void anUnknownCharsetIsLeftToGraphQl() throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/graphql");
+		request.setCharacterEncoding("nonsense");
+		request.setContent("{}".getBytes(StandardCharsets.UTF_8));
+
+		this.filter.doFilter(request, this.response, this.chain);
+
+		assertThat(this.chain.getRequest()).isNotNull();
+	}
+
+	@Test
+	void aNullBodyWithAByteOrderMarkIsABadRequest() throws Exception {
+		filter("/graphql", "\ufeffnull".getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "{}", "\"null\"", "nul", "{\"query\":null}" })
+	void otherBodiesAreLeftToGraphQl(String body) throws Exception {
+		filter("/graphql", body.getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.chain.getRequest()).isNotNull();
+	}
+
 	/** Bytes that differ along the way, so a reordered or repeated chunk would show. */
 	private static byte[] body(int size) {
 		byte[] body = "0123456789".repeat(size / 10 + 1).getBytes(StandardCharsets.US_ASCII);

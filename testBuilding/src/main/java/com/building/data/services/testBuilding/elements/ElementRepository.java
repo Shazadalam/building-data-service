@@ -7,6 +7,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,15 +30,35 @@ public class ElementRepository {
 
 	private static final Set<String> LEVELS = Set.of("Level 1", "Level 2", "Level 3");
 
+	/** These two bound how large a response that follows rooms and walls can grow. */
+	private static final int MAX_WALLS_PER_ROOM = 6;
+
+	private static final int MAX_ROOMS_PER_WALL = 2;
+
 	private final Map<String, Element> byId;
 
 	private final Map<String, List<Element>> hostedByWall;
+
+	private final Map<String, List<Element>> wallsByRoom;
+
+	private final Map<String, List<Element>> roomsByWall;
 
 	public ElementRepository(@Value("${elements.location:classpath:data/elements.json}") Resource source) {
 		this.byId = load(source);
 		this.hostedByWall = byId.values().stream()
 				.filter(e -> e.hostId() != null)
 				.collect(Collectors.groupingBy(Element::hostId, Collectors.toUnmodifiableList()));
+		// Walked in load order, so both lists of a link come out in that order.
+		Map<String, List<Element>> walls = new HashMap<>();
+		Map<String, List<Element>> rooms = new HashMap<>();
+		byId.values().forEach(wall -> byId.values().stream()
+				.filter(room -> room.wallIds() != null && room.wallIds().contains(wall.id()))
+				.forEach(room -> {
+					walls.computeIfAbsent(room.id(), id -> new ArrayList<>()).add(wall);
+					rooms.computeIfAbsent(wall.id(), id -> new ArrayList<>()).add(room);
+				}));
+		this.wallsByRoom = walls;
+		this.roomsByWall = rooms;
 	}
 
 	/** Elements matching both arguments, in load order. A null argument matches everything. */
@@ -54,6 +76,16 @@ public class ElementRepository {
 	/** Doors and windows in the given wall, in load order. */
 	public List<Element> findHosted(String wallId) {
 		return hostedByWall.getOrDefault(wallId, List.of());
+	}
+
+	/** The walls around the given room, in load order. */
+	public List<Element> findWalls(String roomId) {
+		return Collections.unmodifiableList(wallsByRoom.getOrDefault(roomId, List.of()));
+	}
+
+	/** The rooms the given wall bounds, in load order. */
+	public List<Element> findRooms(String wallId) {
+		return Collections.unmodifiableList(roomsByWall.getOrDefault(wallId, List.of()));
 	}
 
 	private static Map<String, Element> load(Resource source) {
@@ -79,6 +111,7 @@ public class ElementRepository {
 			}
 		}
 		elements.values().forEach(e -> checkHost(e, elements));
+		checkWalls(elements);
 		return Collections.unmodifiableMap(elements);
 	}
 
@@ -107,6 +140,70 @@ public class ElementRepository {
 		}
 	}
 
+	private static void checkWalls(Map<String, Element> elements) {
+		Map<String, Integer> roomsPerWall = new HashMap<>();
+		for (Element element : elements.values()) {
+			List<String> ids = element.wallIds();
+			if (element.category() != Category.ROOM) {
+				if (ids != null) {
+					throw bad(element, "a " + element.category() + " cannot have wallIds");
+				}
+				continue;
+			}
+			if (ids == null || ids.isEmpty()) {
+				throw bad(element, "a room needs at least one wall in 'wallIds'");
+			}
+			if (ids.size() > MAX_WALLS_PER_ROOM) {
+				throw bad(element, "a room cannot have more than " + MAX_WALLS_PER_ROOM + " walls");
+			}
+			Set<String> seen = new HashSet<>();
+			for (String id : ids) {
+				Element wall = elements.get(id);
+				if (!seen.add(id)) {
+					throw bad(element, "wall '" + id + "' is repeated");
+				}
+				if (wall == null) {
+					throw bad(element, "wall '" + id + "' does not exist");
+				}
+				if (wall.category() != Category.WALL) {
+					throw bad(element, "'" + id + "' is not a wall");
+				}
+				if (!wall.level().equals(element.level())) {
+					throw bad(element, "wall '" + id + "' is on another level");
+				}
+				if (roomsPerWall.merge(id, 1, Integer::sum) > MAX_ROOMS_PER_WALL) {
+					throw bad(wall, "a wall cannot bound more than " + MAX_ROOMS_PER_WALL + " rooms");
+				}
+			}
+		}
+	}
+
+	private static IllegalStateException bad(Element element, String problem) {
+		return new IllegalStateException("Element " + element.id() + ": " + problem);
+	}
+
+	/** Null if the element has no such field. */
+	private static List<String> wallIds(JsonNode node, String id) {
+		JsonNode array = node.get("wallIds");
+		if (array == null) {
+			return null;
+		}
+		if (array.isNull()) {
+			return List.of();
+		}
+		if (!array.isArray()) {
+			throw new IllegalStateException("Element " + id + ": field 'wallIds' must be an array of strings");
+		}
+		List<String> ids = new ArrayList<>();
+		for (JsonNode value : array) {
+			if (!value.isString()) {
+				throw new IllegalStateException("Element " + id + ": field 'wallIds' must be an array of strings");
+			}
+			ids.add(value.stringValue());
+		}
+		return List.copyOf(ids);
+	}
+
 	private static Element parse(JsonNode node, int index) {
 		String id = text(node, "id", "at index " + index);
 		String category = text(node, "category", id);
@@ -120,7 +217,8 @@ public class ElementRepository {
 		}
 		JsonNode host = node.get("hostId");
 		String hostId = host == null || host.isNull() ? null : text(node, "hostId", id);
-		return new Element(id, Category.valueOf(category), name, level, properties(node, id), hostId);
+		return new Element(id, Category.valueOf(category), name, level, properties(node, id), hostId,
+				wallIds(node, id));
 	}
 
 	private static String text(JsonNode node, String field, String element) {

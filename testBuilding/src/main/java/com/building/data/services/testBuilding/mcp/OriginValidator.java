@@ -16,11 +16,22 @@ import io.modelcontextprotocol.server.transport.ServerTransportSecurityValidator
  * 2.1.1 transport builder accepts.
  */
 @SuppressWarnings("deprecation")
-class OriginValidator implements ServerTransportSecurityValidator {
+public class OriginValidator implements ServerTransportSecurityValidator {
 
 	private final ServerTransportSecurityValidator localOrigins = DefaultServerTransportSecurityValidator.builder()
 			.allowedOrigins(localOriginPatterns())
 			.build();
+
+	/** The same rule as a yes or no, for the filters that run before the MCP transport. */
+	public static boolean allows(String origin) {
+		try {
+			new OriginValidator().validateHeaders(Map.of("Origin", List.of(origin)));
+			return true;
+		}
+		catch (ServerTransportSecurityException ex) {
+			return false;
+		}
+	}
 
 	@Override
 	public void validateHeaders(Map<String, List<String>> headers) throws ServerTransportSecurityException {

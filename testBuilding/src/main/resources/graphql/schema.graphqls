@@ -11,6 +11,8 @@ type Element {
   properties: [Property!]!
   host: Element
   hosted: [Element!]!
+  walls: [Element!]!
+  rooms: [Element!]!
 }
 
 enum Category { WALL DOOR WINDOW ROOM }

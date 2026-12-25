@@ -32,6 +32,16 @@ public class ElementController {
 	}
 
 	@SchemaMapping
+	public List<Element> walls(Element element) {
+		return repository.findWalls(element.id());
+	}
+
+	@SchemaMapping
+	public List<Element> rooms(Element element) {
+		return repository.findRooms(element.id());
+	}
+
+	@SchemaMapping
 	public List<Element> hosted(Element element) {
 		return repository.findHosted(element.id());
 	}

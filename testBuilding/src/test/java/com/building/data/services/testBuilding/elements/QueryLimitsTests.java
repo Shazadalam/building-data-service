@@ -77,7 +77,7 @@ class QueryLimitsTests {
 
 	@Test
 	void introspectionFieldsCount() {
-		assertRejected("{ __schema { types { " + "name ".repeat(99) + "} } }",
+		assertRejected("{ __schema { types { " + "name ".repeat(97) + "} } elements { id } }",
 				"Query has 101 fields which exceeds maximum allowed 100");
 	}
 

@@ -29,7 +29,8 @@ public class ElementTools {
 
 	@McpTool(name = "get_element",
 			description = "Get one building element by id. For a door or window, hostId is the wall it sits in; "
-					+ "for a wall, hostedIds lists its doors and windows.",
+					+ "for a wall, hostedIds lists its doors and windows and roomIds the rooms it bounds; "
+					+ "for a room, wallIds lists its walls.",
 			annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
 					idempotentHint = true, openWorldHint = false))
 	public ElementView getElement(@McpToolParam(description = "Element id, for example door-L2-003") String id) {
@@ -40,7 +41,12 @@ public class ElementTools {
 
 	private ElementView view(Element element) {
 		return new ElementView(element.id(), element.category(), element.name(), element.level(), element.properties(),
-				element.hostId(), repository.findHosted(element.id()).stream().map(Element::id).toList());
+				element.hostId(), ids(repository.findHosted(element.id())), ids(repository.findWalls(element.id())),
+				ids(repository.findRooms(element.id())));
+	}
+
+	private static List<String> ids(List<Element> elements) {
+		return elements.stream().map(Element::id).toList();
 	}
 
 }

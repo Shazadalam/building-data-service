@@ -12,7 +12,8 @@ tools, including through DNS rebinding.
 | anything else, including `null` and an empty value | `403` |
 
 ## Rules
-- The check applies to every HTTP method on `/mcp`.
+- The check applies to every method the MCP transport serves on `/mcp`: GET, POST
+  and DELETE.
 - The host must match exactly. `http://localhost.evil.example` and
   `http://evil.example/localhost` are rejected.
 - A rejected request runs no tool and creates no session.

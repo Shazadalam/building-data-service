@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockFilterChain;
@@ -67,6 +69,24 @@ class RequestSizeFilterTests {
 		this.filter.doFilter(request, this.response, this.chain);
 
 		assertRejected();
+	}
+
+	@Test
+	void theBufferedBodyReportsItsProgress() throws Exception {
+		filter("/graphql", body(3), true);
+		ServletInputStream stream = this.chain.getRequest().getInputStream();
+
+		assertThat(stream.isReady()).isTrue();
+		assertThat(stream.isFinished()).isFalse();
+		stream.readAllBytes();
+		assertThat(stream.isFinished()).isTrue();
+	}
+
+	@Test
+	void theBufferedBodyCanBeReadAsText() throws Exception {
+		filter("/graphql", "h\u00e9llo".getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.chain.getRequest().getReader().readLine()).isEqualTo("h\u00e9llo");
 	}
 
 	/** Bytes that differ along the way, so a reordered or repeated chunk would show. */

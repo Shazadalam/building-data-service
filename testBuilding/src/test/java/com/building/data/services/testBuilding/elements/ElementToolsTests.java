@@ -35,7 +35,7 @@ class ElementToolsTests {
 	@Test
 	void everyFieldComesFromTheElement() {
 		assertThat(tools.getElement("a-window")).isEqualTo(new ElementView("a-window", Category.WINDOW, "Window",
-				"Level 1", List.of(), "wall-a", List.of()));
+				"Level 1", List.of(), "wall-a", List.of(), List.of(), List.of()));
 	}
 
 	@Test

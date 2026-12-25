@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Spring Boot's usual logging, with line breaks removed from messages and exception messages. -->
+<configuration>
+	<include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+	<!-- After the include, so that these replace the converters of the same name. -->
+	<conversionRule conversionWord="m"
+			class="com.building.data.services.testBuilding.logging.SingleLineMessageConverter"/>
+	<conversionRule conversionWord="wEx"
+			class="com.building.data.services.testBuilding.logging.SingleLineThrowableConverter"/>
+
+	<include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+	<root level="INFO">
+		<appender-ref ref="CONSOLE"/>
+	</root>
+
+	<!-- Spring Boot sets LOG_FILE for logging.file.name and for logging.file.path. -->
+	<condition class="ch.qos.logback.core.boolex.IsPropertyDefinedCondition">
+		<key>LOG_FILE</key>
+	</condition>
+	<if>
+		<then>
+			<include resource="org/springframework/boot/logging/logback/file-appender.xml"/>
+			<root>
+				<appender-ref ref="FILE"/>
+			</root>
+		</then>
+	</if>
+</configuration>

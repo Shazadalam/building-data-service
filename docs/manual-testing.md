@@ -1,0 +1,200 @@
+# Manual testing
+
+Run everything in Git Bash, from the repo root. Java 21 is needed.
+
+## Start the app
+
+With a key (stop it with Ctrl+C):
+
+```bash
+BUILDING_API_KEY=local-test-key ./testBuilding/gradlew -p testBuilding bootRun
+```
+
+Without a key, `/graphql` and `/mcp` are open and the log warns that
+`BUILDING_API_KEY is not set`:
+
+```bash
+./testBuilding/gradlew -p testBuilding bootRun
+```
+
+## Set up a second terminal
+
+The requests below assume the app was started with the key. Paste this first.
+Without a key they work too, except the `401` checks.
+
+```bash
+BASE=http://localhost:8080
+KEY=local-test-key
+
+# gql '<query>' sends a GraphQL query. The query must not contain double quotes
+# unless they are written as \".
+gql() {
+  curl -s "$BASE/graphql" -H "Content-Type: application/json" -H "X-API-Key: $KEY" \
+    -d "{\"query\":\"$1\"}"
+  echo
+}
+```
+
+## Health and version
+
+No key is needed.
+
+```bash
+curl -s "$BASE/actuator/health"; echo
+```
+Expected: `"status":"UP"`.
+
+```bash
+curl -s "$BASE/version"; echo
+```
+Expected: JSON with the application version.
+
+## GraphQL
+
+```bash
+gql '{ elements { id category level } }'
+```
+Expected: 200 elements, starting with `wall-L1-001`.
+
+```bash
+gql '{ element(id: \"door-L2-003\") { id category name level properties { name value } host { id } } }'
+```
+Expected: a `DOOR` on `Level 2`, `width_mm` 900, host `wall-L2-001`.
+
+```bash
+gql '{ element(id: \"no-such-id\") { id } }'
+```
+Expected: `{"data":{"element":null}}`.
+
+```bash
+gql '{ elements(category: DOOR) { id } }'
+gql '{ elements(level: \"Level 3\") { id } }'
+gql '{ elements(category: ROOM, level: \"Level 3\") { id } }'
+```
+Expected: 42 doors; the Level 3 elements; 12 rooms.
+
+```bash
+gql '{ element(id: \"wall-L1-001\") { hosted { id } } }'
+```
+Expected: the windows and doors in the wall, including `window-L1-001`.
+
+## Rooms and walls
+
+```bash
+gql '{ element(id: \"room-L3-010\") { name walls { id } } }'
+```
+Expected: `wall-L3-001` to `wall-L3-004`.
+
+```bash
+gql '{ element(id: \"wall-L3-001\") { rooms { id name } } }'
+```
+Expected: includes `room-L3-010`.
+
+## Schema introspection
+
+```bash
+gql '{ __schema { types { name fields { name type { name ofType { name ofType { name ofType { name } } } } } } } }'
+```
+Expected: the schema, including `Element`, with no depth error. A GraphQL tool
+pointed at `/graphql` with the `X-API-Key` header can also load the schema.
+
+## MCP
+
+Open a session:
+
+```bash
+mcp() {
+  curl -s "$BASE/mcp" -H "Content-Type: application/json" \
+    -H "Accept: application/json, text/event-stream" -H "X-API-Key: $KEY" \
+    ${SESSION:+-H "Mcp-Session-Id: $SESSION"} "$@"
+  echo
+}
+
+SESSION=
+SESSION=$(mcp -D - -o /dev/null -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"manual","version":"1"}}}' | tr -d '\r' | awk 'tolower($1)=="mcp-session-id:"{print $2}')
+echo "session: $SESSION"
+mcp -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+```
+Expected: a session id.
+
+```bash
+mcp -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+```
+Expected: two tools, `list_elements` and `get_element`.
+
+```bash
+mcp -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_elements","arguments":{"category":"ROOM","level":"Level 3"}}}'
+```
+Expected: 12 rooms, each with `wallIds`.
+
+```bash
+mcp -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_element","arguments":{"id":"wall-L3-001"}}}'
+```
+Expected: the wall, with `room-L3-010` in `roomIds`.
+
+```bash
+mcp -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"list_elements","arguments":{"categroy":"DOOR"}}}'
+mcp -d '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_element","arguments":{"id":"no-such-id"}}}'
+```
+Expected: two results with `"isError":true`, naming `categroy` and `no-such-id`.
+
+## Rejections
+
+Each command ending in `-w` prints only the status code.
+
+No key, then a wrong key. Expected: `401` twice.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -d '{"query":"{ elements { id } }"}'
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/mcp" -H "X-API-Key: wrong" -H "Content-Type: application/json" -d '{}'
+```
+
+A foreign origin on MCP. Expected: `403`.
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "$BASE/mcp" -H "Origin: http://evil.example" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{}'
+```
+
+A browser preflight from a local page. Expected: `200` with
+`Access-Control-Allow-Origin: http://localhost:3000`.
+
+```bash
+curl -s -i -X OPTIONS "$BASE/mcp" -H "Origin: http://localhost:3000" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: x-api-key"
+```
+
+A request body over 10,240 bytes. Expected: `413`.
+
+```bash
+printf '{"query":"%11000s"}' x | curl -s -o /dev/null -w "%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -H "X-API-Key: $KEY" --data-binary @-
+```
+
+Too deep. Expected: an error containing `exceeds maximum allowed depth 6`.
+
+```bash
+gql '{ elements { host { hosted { host { hosted { host { id } } } } } } }'
+```
+
+Too wide. Expected: an error containing
+`fields which exceeds maximum allowed 100`.
+
+```bash
+gql "{ elements { $(for i in $(seq 100); do printf 'a%s: id ' "$i"; done)} }"
+```
+
+An alias over 128 characters. Expected: an error about the alias.
+
+```bash
+gql "{ elements { $(printf 'a%.0s' $(seq 129)): id } }"
+```
+
+A subscription. Expected: `Subscriptions are not supported`.
+
+```bash
+gql 'subscription { elements { id } }'
+```
+
+A `null` where a value is required. Expected: `Variable 'v' must not be null`.
+
+```bash
+curl -s "$BASE/graphql" -H "Content-Type: application/json" -H "X-API-Key: $KEY" -d '{"query":"query($v: Boolean = true) { elements @include(if: $v) { id } }","variables":{"v":null}}'; echo
+```

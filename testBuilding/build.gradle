@@ -43,4 +43,6 @@ springBoot {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// A key set in the shell would turn authentication on in tests that send none.
+	environment 'BUILDING_API_KEY', ''
 }

@@ -88,9 +88,16 @@ class NullVariableCheck extends SimplePerformantInstrumentation {
 
 	private void check(ExecutionContext context, Argument argument, GraphQLArgument definition) {
 		if (argument.getValue() instanceof VariableReference variable
-				&& GraphQLTypeUtil.isNonNull(definition.getType()) && sentNull(context, variable.getName())) {
+				&& requiresValue(definition) && sentNull(context, variable.getName())) {
 			throw new AbortExecutionException("Variable '" + variable.getName() + "' must not be null");
 		}
+	}
+
+	/**
+	 * graphql-java declares introspection's includeDeprecated as optional, yet fails on null.
+	 */
+	private boolean requiresValue(GraphQLArgument definition) {
+		return GraphQLTypeUtil.isNonNull(definition.getType()) || definition.getName().equals("includeDeprecated");
 	}
 
 	/** True only for a null value; a variable that was left out has no entry. */

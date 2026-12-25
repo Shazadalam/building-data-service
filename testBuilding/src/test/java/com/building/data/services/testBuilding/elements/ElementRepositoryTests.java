@@ -140,7 +140,8 @@ class ElementRepositoryTests {
 
 		assertThat(repository.findAll(null, null)).extracting(Element::level).contains("Level 1", "Level 2", "Level 3");
 		assertThat(repository.findById("room-L3-010")).contains(new Element("room-L3-010", Category.ROOM,
-				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5")), null));
+				"Meeting Room 3.10", "Level 3", List.of(new Property("area_m2", "24.5")), null,
+				List.of("wall-L3-001", "wall-L3-002", "wall-L3-003", "wall-L3-004")));
 	}
 
 	@Test

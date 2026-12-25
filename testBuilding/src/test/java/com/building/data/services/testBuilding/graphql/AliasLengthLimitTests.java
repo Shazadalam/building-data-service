@@ -70,6 +70,32 @@ class AliasLengthLimitTests {
 				.isLessThan(5_000_000);
 	}
 
+	/** The largest response found: two fragments of long aliases, one of them used twice. */
+	@Test
+	void theLargestKnownResponseStaysUnderFiveMegabytes() {
+		String aliases = IntStream.range(0, 48)
+				.mapToObj(i -> ("a" + i + LONGEST).substring(0, 128) + ": name")
+				.collect(Collectors.joining(" "));
+
+		var response = execute("{ elements { p: properties { ...F ...G } q: properties { ...F } } } "
+				+ "fragment F on Property { " + aliases + " } fragment G on Property { " + LONGEST + ": name }");
+
+		assertThat(response.getErrors()).isEmpty();
+		assertThat(JsonMapper.builder().build().writeValueAsBytes(response.toMap()).length)
+				.isBetween(4_000_000, 5_000_000);
+	}
+
+	@Test
+	void aLongAliasInAnOperationThatIsNotRunIsRejected() {
+		var request = new DefaultExecutionGraphQlRequest(
+				"query A { elements { id } } query B { elements { " + TOO_LONG + ": id } }", "A", null, null, "test",
+				null);
+
+		assertThat(this.graphQlService.execute(request).block().getErrors()).singleElement()
+				.satisfies(e -> assertThat(e.getMessage()).contains("alias longer than 128 characters"));
+		verifyNoInteractions(this.repository);
+	}
+
 	private static String repeat(int count, String text) {
 		return IntStream.range(0, count).mapToObj(text::formatted).collect(Collectors.joining(" "));
 	}

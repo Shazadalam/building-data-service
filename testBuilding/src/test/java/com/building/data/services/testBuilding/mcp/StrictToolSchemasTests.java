@@ -40,7 +40,6 @@ class StrictToolSchemasTests {
 
 		assertThat(result).asInstanceOf(LIST).singleElement()
 				.isInstanceOfSatisfying(SyncToolSpecification.class, strict -> {
-					assertThat(strict.callHandler()).isSameAs(specification.callHandler());
 					assertThat(strict.tool().inputSchema()).containsEntry("additionalProperties", false)
 							.containsAllEntriesOf(schema)
 							.hasSize(schema.size() + 1);
@@ -52,7 +51,10 @@ class StrictToolSchemasTests {
 
 	@Test
 	void leavesOtherBeansAlone() {
-		for (Object bean : List.of("text", List.of(), List.of("a", "b"))) {
+		SyncToolSpecification specification = new SyncToolSpecification(
+				Tool.builder("name", Map.of("type", "object")).build(),
+				(exchange, request) -> CallToolResult.builder().build());
+		for (Object bean : List.of("text", List.of(), List.of("a", "b"), List.of(specification, "a"))) {
 			assertThat(this.processor.postProcessAfterInitialization(bean, "bean")).isSameAs(bean);
 		}
 	}
@@ -63,6 +65,22 @@ class StrictToolSchemasTests {
 
 		@LocalServerPort
 		int port;
+
+		@Test
+		void aCallThatOmitsArgumentsReturnsEveryElement() {
+			try (McpSyncClient client = McpClient
+					.sync(HttpClientStreamableHttpTransport.builder("http://localhost:" + this.port).build())
+					.build()) {
+				client.initialize();
+				CallToolRequest request = CallToolRequest.builder("list_elements").build();
+				assertThat(request.arguments()).isNull();
+
+				CallToolResult result = client.callTool(request);
+
+				assertThat(result.isError()).isNotEqualTo(Boolean.TRUE);
+				assertThat(((TextContent) result.content().getFirst()).text()).contains("wall-L1-001", "door-L2-003");
+			}
+		}
 
 		@Test
 		void namesEveryUnknownArgument() {

@@ -105,6 +105,30 @@ class RequestSizeFilterTests {
 		assertThat(this.response.getStatus()).isEqualTo(400);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "IBM037", "IBM500", "IBM1047" })
+	void aNullBodyIsReadInTheDeclaredCharset(String charset) throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/graphql");
+		request.setCharacterEncoding(charset);
+		request.setContent("null".getBytes(charset));
+
+		this.filter.doFilter(request, this.response, this.chain);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+		assertThat(this.chain.getRequest()).isNull();
+	}
+
+	@Test
+	void anUnknownCharsetIsLeftToGraphQl() throws Exception {
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/graphql");
+		request.setCharacterEncoding("nonsense");
+		request.setContent("{}".getBytes(StandardCharsets.UTF_8));
+
+		this.filter.doFilter(request, this.response, this.chain);
+
+		assertThat(this.chain.getRequest()).isNotNull();
+	}
+
 	@Test
 	void aNullBodyWithAByteOrderMarkIsABadRequest() throws Exception {
 		filter("/graphql", "\ufeffnull".getBytes(StandardCharsets.UTF_8), true);

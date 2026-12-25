@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Supplier;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -21,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -61,21 +63,39 @@ class RequestSizeFilter extends OncePerRequestFilter {
 			response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
 			return;
 		}
-		if (isJsonNull(body)) {
+		if (isJsonNull(body, charset(request))) {
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
 			return;
 		}
 		chain.doFilter(new BufferedRequest(request, body), response);
 	}
 
-	/** Reads the bytes as JSON, so every encoding of null is recognised. */
-	private static boolean isJsonNull(byte[] body) {
+	/**
+	 * Tries the bytes as they are, where Jackson detects the Unicode encoding, and as text
+	 * in the declared charset, which is how Spring reads them.
+	 */
+	private static boolean isJsonNull(byte[] body, Charset declared) {
+		return isNull(() -> JSON.readTree(body)) || isNull(() -> JSON.readTree(new String(body, declared)));
+	}
+
+	private static boolean isNull(Supplier<JsonNode> read) {
 		try {
-			return JSON.readTree(body).isNull();
+			return read.get().isNull();
 		}
 		catch (JacksonException ex) {
 			// Not JSON: left for the GraphQL handler to reject.
 			return false;
+		}
+	}
+
+	/** The charset the request declares; UTF-8 if it declares none or one Java does not have. */
+	private static Charset charset(HttpServletRequest request) {
+		String encoding = request.getCharacterEncoding();
+		try {
+			return encoding == null ? StandardCharsets.UTF_8 : Charset.forName(encoding);
+		}
+		catch (IllegalArgumentException ex) {
+			return StandardCharsets.UTF_8;
 		}
 	}
 

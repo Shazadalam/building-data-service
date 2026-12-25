@@ -1,6 +1,6 @@
 package com.building.data.services.testBuilding.graphql;
 
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
 
 import com.building.data.services.testBuilding.elements.ElementRepository;
@@ -59,11 +59,49 @@ class NullVariableCheckTests {
 		assertThat(execute("query($v: String) { elements(level: $v) { id } }").getErrors()).isEmpty();
 	}
 
+	@Test
+	void namesTheVariableThatIsNull() {
+		ExecutionGraphQlResponse response = execute("query($showIds: Boolean = true) { elements { id @include(if: $showIds) } }",
+				null, Collections.singletonMap("showIds", null));
+
+		assertThat(response.getErrors()).singleElement()
+				.satisfies(e -> assertThat(e.getMessage()).isEqualTo("Variable 'showIds' must not be null"));
+	}
+
+	@Test
+	void aVariableDeclaredRequiredKeepsItsError() {
+		ExecutionGraphQlResponse response = execute("query($v: Boolean!) { elements { id @include(if: $v) } }");
+
+		assertThat(response.getErrors()).singleElement()
+				.satisfies(e -> assertThat(e.getMessage()).contains("for NonNull type 'Boolean!'"));
+	}
+
+	@Test
+	void aVariableThatIsLeftOutUsesItsDefault() {
+		ExecutionGraphQlResponse response = execute("query($v: Boolean = true) { elements { id @include(if: $v) } }",
+				null, Map.of());
+
+		assertThat(response.getErrors()).isEmpty();
+		assertThat(response.getData().toString()).contains("wall-L1-001");
+	}
+
+	/** Both operations declare the variable, so checking the one that is not run would show. */
+	@Test
+	void onlyTheOperationThatRunsIsChecked() {
+		ExecutionGraphQlResponse response = execute("query A($v: String) { elements(level: $v) { id } } "
+				+ "query B($v: Boolean = true) { elements { id @include(if: $v) } }", "A",
+				Collections.singletonMap("v", null));
+
+		assertThat(response.getErrors()).isEmpty();
+	}
+
 	private ExecutionGraphQlResponse execute(String query) {
-		Map<String, Object> variables = new HashMap<>();
-		variables.put("v", null);
+		return execute(query, null, Collections.singletonMap("v", null));
+	}
+
+	private ExecutionGraphQlResponse execute(String query, String operationName, Map<String, Object> variables) {
 		return this.graphQlService
-				.execute(new DefaultExecutionGraphQlRequest(query, null, variables, null, "test", null))
+				.execute(new DefaultExecutionGraphQlRequest(query, operationName, variables, null, "test", null))
 				.block();
 	}
 

@@ -55,6 +55,32 @@ class QueryLimitsTests {
 				"Query has 101 fields which exceeds maximum allowed 100");
 	}
 
+	@Test
+	void eachOperationIsCountedOnItsOwn() {
+		String sixty = "{ elements { " + "id ".repeat(59) + "} }";
+
+		ExecutionGraphQlServiceTester.create(graphQlService)
+				.document("query A " + sixty + " query B " + sixty)
+				.operationName("A")
+				.execute()
+				.errors()
+				.verify();
+	}
+
+	@Test
+	void fragmentsInsideFragmentsCountAtEveryUse() {
+		// elements, then four uses of G, each four uses of the seven fields in H: 1 + 4 * 4 * 7.
+		assertRejected("{ elements { ...G ...G ...G ...G } } fragment G on Element { ...H ...H ...H ...H } "
+				+ "fragment H on Element { id name level id name level id }",
+				"fields which exceeds maximum allowed 100");
+	}
+
+	@Test
+	void introspectionFieldsCount() {
+		assertRejected("{ __schema { types { " + "name ".repeat(99) + "} } }",
+				"Query has 101 fields which exceeds maximum allowed 100");
+	}
+
 	private void assertRejected(String query, String message) {
 		ExecutionGraphQlServiceTester.create(graphQlService)
 				.document(query)

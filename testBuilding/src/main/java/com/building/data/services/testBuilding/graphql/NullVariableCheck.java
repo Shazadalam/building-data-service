@@ -14,6 +14,7 @@ import graphql.language.Field;
 import graphql.language.FragmentDefinition;
 import graphql.language.FragmentSpread;
 import graphql.language.InlineFragment;
+import graphql.language.NullValue;
 import graphql.language.OperationDefinition;
 import graphql.language.Selection;
 import graphql.language.SelectionSet;
@@ -87,6 +88,10 @@ class NullVariableCheck extends SimplePerformantInstrumentation {
 	}
 
 	private void check(ExecutionContext context, Argument argument, GraphQLArgument definition) {
+		// Validation refuses a literal null for a required argument, so this is includeDeprecated.
+		if (argument.getValue() instanceof NullValue && requiresValue(definition)) {
+			throw new AbortExecutionException("Argument '" + argument.getName() + "' must not be null");
+		}
 		if (argument.getValue() instanceof VariableReference variable
 				&& requiresValue(definition) && sentNull(context, variable.getName())) {
 			throw new AbortExecutionException("Variable '" + variable.getName() + "' must not be null");

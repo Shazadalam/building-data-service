@@ -6,6 +6,10 @@
 	<!-- After the include, so that these replace the converters of the same name. -->
 	<conversionRule conversionWord="m"
 			class="com.building.data.services.testBuilding.logging.SingleLineMessageConverter"/>
+	<conversionRule conversionWord="msg"
+			class="com.building.data.services.testBuilding.logging.SingleLineMessageConverter"/>
+	<conversionRule conversionWord="message"
+			class="com.building.data.services.testBuilding.logging.SingleLineMessageConverter"/>
 	<conversionRule conversionWord="wEx"
 			class="com.building.data.services.testBuilding.logging.SingleLineThrowableConverter"/>
 

@@ -64,6 +64,7 @@ class RoomWallTests {
 			ROOM ; "w1" ; field 'wallIds' must be an array of strings
 			ROOM ; [1] ; field 'wallIds' must be an array of strings
 			WALL ; ["w1"] ; a WALL cannot have wallIds
+			WALL ; null ; a WALL cannot have wallIds
 			ROOM ; [null] ; field 'wallIds' must be an array of strings
 			""")
 	void badWallIdsStopStartupNamingTheElement(String category, String wallIds, String problem) {

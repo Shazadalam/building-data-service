@@ -1,6 +1,7 @@
 package com.building.data.services.testBuilding.access;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,12 +74,12 @@ class ApiKeyFilterTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://evil.example", "null", "" })
-	void aForeignOriginOnMcpIsForbiddenEvenWithTheKey(String origin) throws Exception {
-		MockHttpServletRequest request = request("/mcp", "secret");
-		request.addHeader("Origin", origin);
-
-		assertThat(status("secret", request)).isEqualTo(403);
+	@ValueSource(strings = { "cl\u00e9-secret", "a\tb", "key\u0001" })
+	void aKeyThatNoHeaderCouldMatchStopsStartup(String key) {
+		assertThatThrownBy(() -> new ApiKeyFilter(key, "/graphql", "/mcp"))
+				.isInstanceOf(IllegalArgumentException.class)
+				.hasMessageContaining("BUILDING_API_KEY")
+				.hasMessageNotContaining(key);
 	}
 
 }

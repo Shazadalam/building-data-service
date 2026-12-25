@@ -39,7 +39,7 @@ class SingleLineConverterTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "\n", "\r", "\r\n", "\u0085", "\u2028" })
+	@ValueSource(strings = { "\n", "\r", "\r\n", "\u0085", "\u2028", "\u001b", "\u001c", "\u000b" })
 	void noTextStartsANewLine(String breaks, CapturedOutput output) {
 		log(breaks);
 
@@ -47,6 +47,23 @@ class SingleLineConverterTests {
 				.contains("hello FORGED message", "outer FORGED outer", "cause FORGED cause", "kept FORGED suppressed");
 		// The stack frames are still there, one to a line.
 		assertThat(output.getAll().lines()).anyMatch(line -> line.startsWith("\tat "));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "%m%n", "%msg%n", "%message%n" })
+	void everySpellingOfTheMessageIsCovered(String pattern, CapturedOutput output) {
+		// As in the log file test: logging has to be set up again to read the pattern.
+		LoggingSystem logging = LoggingSystem.get(getClass().getClassLoader());
+		logging.cleanUp();
+		try {
+			log("\n", "--logging.pattern.console=" + pattern);
+
+			assertThat(output.getAll()).contains("hello FORGED message");
+		}
+		finally {
+			logging.cleanUp();
+			System.clearProperty("CONSOLE_LOG_PATTERN");
+		}
 	}
 
 	@Test

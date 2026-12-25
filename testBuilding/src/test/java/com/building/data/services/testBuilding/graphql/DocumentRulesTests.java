@@ -49,7 +49,7 @@ class DocumentRulesTests {
 	@ValueSource(strings = {
 			"{ %s elements { id } }",
 			"{ %s __typename }",
-			"{ ...F } fragment F on Query { %s }"
+			"{ ...F elements { id } } fragment F on Query { %s }"
 	})
 	void anythingElseAtTheRootKeepsTheLimits(String document) {
 		assertThat(execute(document.formatted(DEEP), Map.of()).getErrors()).isNotEmpty()
@@ -73,6 +73,35 @@ class DocumentRulesTests {
 
 		assertThat(response.getErrors()).singleElement()
 				.satisfies(e -> assertThat(e.getMessage()).isEqualTo("Variable 'd' must not be null"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{ ... on Query { %s } }",
+			"{ ...F } fragment F on Query { ...G } fragment G on Query { %s }"
+	})
+	void schemaFieldsInAFragmentAreNotLimited(String document) {
+		assertThat(execute(document.formatted(DEEP), Map.of()).getErrors()).isEmpty();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{ ...F } fragment F on Query { ...F }",
+			"{ ...Missing }"
+	})
+	void brokenFragmentsAreLeftToValidation(String document) {
+		assertThat(execute(document, Map.of()).getErrors()).isNotEmpty()
+				.allSatisfy(e -> assertThat(e.getErrorType().toString()).isEqualTo("ValidationError"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{ __type(name: \"Element\") { fields(includeDeprecated: null) { name } } }",
+			"{ __type(name: \"Category\") { enumValues(includeDeprecated: null) { name } } }"
+	})
+	void aLiteralNullIncludeDeprecatedIsNamed(String document) {
+		assertThat(execute(document, Map.of()).getErrors()).singleElement()
+				.satisfies(e -> assertThat(e.getMessage()).isEqualTo("Argument 'includeDeprecated' must not be null"));
 	}
 
 }

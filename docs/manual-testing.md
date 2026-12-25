@@ -4,7 +4,7 @@ Run everything in Git Bash, from the repo root. Java 21 is needed.
 
 ## Start the app
 
-With a key (stop it with Ctrl+C):
+With a key of printable ASCII characters (stop the app with Ctrl+C):
 
 ```bash
 BUILDING_API_KEY=local-test-key ./testBuilding/gradlew -p testBuilding bootRun

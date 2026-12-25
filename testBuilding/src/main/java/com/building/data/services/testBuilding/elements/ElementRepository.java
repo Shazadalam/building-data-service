@@ -185,8 +185,11 @@ public class ElementRepository {
 	/** Null if the element has no such field. */
 	private static List<String> wallIds(JsonNode node, String id) {
 		JsonNode array = node.get("wallIds");
-		if (array == null || array.isNull()) {
+		if (array == null) {
 			return null;
+		}
+		if (array.isNull()) {
+			return List.of();
 		}
 		if (!array.isArray()) {
 			throw new IllegalStateException("Element " + id + ": field 'wallIds' must be an array of strings");

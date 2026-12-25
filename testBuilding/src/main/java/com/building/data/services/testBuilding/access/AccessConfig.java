@@ -15,11 +15,20 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
-/** Who may call the service: CORS for browsers on /mcp first, then the API key. */
+/** Who may call the service: the origin on /mcp first, then CORS, then the API key. */
 @Configuration(proxyBeanMethods = false)
 class AccessConfig {
 
 	private static final Logger log = LoggerFactory.getLogger(AccessConfig.class);
+
+	@Bean
+	FilterRegistrationBean<McpOriginFilter> mcpOriginFilter(
+			@Value("${spring.ai.mcp.server.streamable-http.mcp-endpoint:/mcp}") String mcpPath) {
+		FilterRegistrationBean<McpOriginFilter> registration = new FilterRegistrationBean<>(
+				new McpOriginFilter(mcpPath));
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		return registration;
+	}
 
 	/** Ahead of the key check, so that a browser can read a 401. */
 	@Bean
@@ -40,7 +49,7 @@ class AccessConfig {
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 		source.registerCorsConfiguration(mcpPath, cors);
 		FilterRegistrationBean<CorsFilter> registration = new FilterRegistrationBean<>(new CorsFilter(source));
-		registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
 		return registration;
 	}
 
@@ -53,7 +62,7 @@ class AccessConfig {
 		}
 		FilterRegistrationBean<ApiKeyFilter> registration = new FilterRegistrationBean<>(
 				new ApiKeyFilter(key, graphQlPath, mcpPath));
-		registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 1);
+		registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
 		return registration;
 	}
 

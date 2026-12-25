@@ -89,6 +89,37 @@ class RequestSizeFilterTests {
 		assertThat(this.chain.getRequest().getReader().readLine()).isEqualTo("h\u00e9llo");
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = { "null", "  null  ", "null\n" })
+	void aNullBodyIsABadRequest(String body) throws Exception {
+		filter("/graphql", body.getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+		assertThat(this.chain.getRequest()).isNull();
+	}
+
+	@Test
+	void aNullBodyInAnotherEncodingIsABadRequest() throws Exception {
+		filter("/graphql", "null".getBytes(StandardCharsets.UTF_16), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+	}
+
+	@Test
+	void aNullBodyWithAByteOrderMarkIsABadRequest() throws Exception {
+		filter("/graphql", "\ufeffnull".getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.response.getStatus()).isEqualTo(400);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "{}", "\"null\"", "nul", "{\"query\":null}" })
+	void otherBodiesAreLeftToGraphQl(String body) throws Exception {
+		filter("/graphql", body.getBytes(StandardCharsets.UTF_8), true);
+
+		assertThat(this.chain.getRequest()).isNotNull();
+	}
+
 	/** Bytes that differ along the way, so a reordered or repeated chunk would show. */
 	private static byte[] body(int size) {
 		byte[] body = "0123456789".repeat(size / 10 + 1).getBytes(StandardCharsets.US_ASCII);

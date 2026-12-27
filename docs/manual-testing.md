@@ -171,6 +171,17 @@ A browser preflight from a local page. Expected: `200` with
 curl -s -i -X OPTIONS "$BASE/mcp" -H "Origin: http://localhost:3000" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: x-api-key"
 ```
 
+Bad MCP requests: no session, an unknown session, then a broken body. Expected:
+`400`, `404` and `400`, each with a body like
+`{"jsonrpc":"2.0","id":null,"error":{"code":-32601,"message":"Session ID missing"}}`.
+The other two messages are `Session not found` and `Invalid message format`.
+
+```bash
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "Mcp-Session-Id: unknown" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{'
+```
+
 A request body over 10,240 bytes. Expected: `413` with `Request body is larger
 than 10240 bytes`.
 

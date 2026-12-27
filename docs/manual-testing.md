@@ -136,7 +136,17 @@ Expected: the wall, with `room-L3-010` in `roomIds`.
 mcp -d '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"list_elements","arguments":{"categroy":"DOOR"}}}'
 mcp -d '{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_element","arguments":{"id":"no-such-id"}}}'
 ```
-Expected: two results with `"isError":true`, naming `categroy` and `no-such-id`.
+Expected: two results with `"isError":true`, with the texts
+`Unknown argument 'categroy'` and `No element with id 'no-such-id'`.
+
+```bash
+mcp -d '{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_element","arguments":{}}}'
+mcp -d '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"list_elements","arguments":{"category":"ROOF","level":3}}}'
+mcp -d '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"nope","arguments":{}}}'
+```
+Expected: `Missing argument 'id'`; then `Argument 'category' must be one of WALL,
+DOOR, WINDOW, ROOM` and `Argument 'level' must be a string`, separated by `; `;
+then a JSON-RPC error `-32602` with `Unknown tool: nope`.
 
 ## Rejections
 
@@ -180,6 +190,29 @@ The other two messages are `Session not found` and `Invalid message format`.
 curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -H "Mcp-Session-Id: unknown" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{'
+```
+
+A `/graphql` request that cannot be read. Expected: `400`, `400`, `400`, `405`
+and `415`, with `Request body is empty`, `Request body is not a JSON object`,
+`Request body has no "query" string`, `Use POST for /graphql` and
+`Content-Type must be application/json`.
+
+```bash
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d ''
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '[]'
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{"q":"x"}'
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "X-API-Key: $KEY"
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "X-API-Key: $KEY" -H "Content-Type: text/plain" -d '{ elements { id } }'
+```
+
+A wrong category, a category in quotes, and a variable left out. Expected:
+`'ROOF' is not a category. Use WALL, DOOR, WINDOW or ROOM.`, `Write the category
+without quotes: WALL, DOOR, WINDOW or ROOM.` and `Variable 'i' was not provided`.
+
+```bash
+gql '{ elements(category: ROOF) { id } }'
+gql '{ elements(category: \"WALL\") { id } }'
+gql 'query($i: ID!) { element(id: $i) { id } }'
 ```
 
 A request body over 10,240 bytes. Expected: `413` with `Request body is larger

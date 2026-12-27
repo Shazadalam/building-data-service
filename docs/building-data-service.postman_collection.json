@@ -678,7 +678,8 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"body has \\\"isError\\\":true\", () => pm.expect(pm.response.text()).to.include(\"\\\"isError\\\":true\"));",
-                  "pm.test(\"body has categroy\", () => pm.expect(pm.response.text()).to.include(\"categroy\"));"
+                  "pm.test(\"body has categroy\", () => pm.expect(pm.response.text()).to.include(\"categroy\"));",
+                  "pm.test(\"text\", () => pm.expect(pm.response.text()).to.include(\"\\\"text\\\":\\\"Unknown argument 'categroy'\\\"\"));"
                 ]
               }
             }
@@ -721,14 +722,141 @@
                 "exec": [
                   "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"body has \\\"isError\\\":true\", () => pm.expect(pm.response.text()).to.include(\"\\\"isError\\\":true\"));",
-                  "pm.test(\"body has no-such-id\", () => pm.expect(pm.response.text()).to.include(\"no-such-id\"));"
+                  "pm.test(\"body has no-such-id\", () => pm.expect(pm.response.text()).to.include(\"no-such-id\"));",
+                  "pm.test(\"text\", () => pm.expect(pm.response.text()).to.include(\"\\\"text\\\":\\\"No element with id 'no-such-id'\\\"\"));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "8. Close session",
+          "name": "8. Missing argument",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mcp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 8,\n  \"params\": {\n    \"name\": \"get_element\",\n    \"arguments\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"text\", () => pm.expect(pm.response.text()).to.include(\"\\\"text\\\":\\\"Missing argument 'id'\\\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Wrong argument types",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mcp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 9,\n  \"params\": {\n    \"name\": \"list_elements\",\n    \"arguments\": {\n      \"category\": \"ROOF\",\n      \"level\": 3\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"both named\", () => { pm.expect(pm.response.text()).to.include(\"Argument 'category' must be one of WALL, DOOR, WINDOW, ROOM\"); pm.expect(pm.response.text()).to.include(\"Argument 'level' must be a string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Unknown tool",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/mcp",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Mcp-Session-Id",
+                "value": "{{sessionId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"tools/call\",\n  \"id\": 10,\n  \"params\": {\n    \"name\": \"nope\",\n    \"arguments\": {}\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.text()).to.include(\"Unknown tool: nope\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Close session",
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/mcp",
@@ -1369,6 +1497,269 @@
                   "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
                   "pm.test(\"message\", () => pm.expect(pm.response.json().error.message).to.eql(\"Invalid message format\"));",
                   "pm.test(\"no stack trace\", () => pm.expect(pm.response.text()).to.not.include(\"stackTrace\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Empty body",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Request body is empty\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Body that is not an object",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Request body is not a JSON object\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No query string",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"q\": \"x\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Request body has no \\\"query\\\" string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET on GraphQL",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Use POST for /graphql\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GraphQL as text",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ elements { id } }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Content-Type must be application/json\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown category",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"{ elements(category: ROOF) { id } }\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().errors[0].message).to.eql(\"'ROOF' is not a category. Use WALL, DOOR, WINDOW or ROOM.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Category in quotes",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"{ elements(category: \\\"WALL\\\") { id } }\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().errors[0].message).to.eql(\"Write the category without quotes: WALL, DOOR, WINDOW or ROOM.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Variable left out",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/graphql",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"query\": \"query($i: ID!) { element(id: $i) { id } }\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().errors[0].message).to.eql(\"Variable 'i' was not provided\"));"
                 ]
               }
             }

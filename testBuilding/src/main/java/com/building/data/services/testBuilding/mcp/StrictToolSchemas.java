@@ -6,12 +6,14 @@ import java.util.Map;
 
 import io.modelcontextprotocol.server.McpServerFeatures.SyncToolSpecification;
 import io.modelcontextprotocol.spec.McpSchema.CallToolRequest;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import io.modelcontextprotocol.spec.McpSchema.Tool;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 
 /**
- * Forbids undeclared arguments in every tool's input schema. The MCP SDK validates each
- * call against that schema, so a misspelled argument becomes a tool error naming it.
+ * Forbids undeclared arguments in every tool's input schema. Each call is validated against
+ * that schema, so a misspelled argument becomes a tool error naming it, see
+ * {@link ToolErrorTexts}.
  * <p>
  * {@code @McpTool} has no option for this, so the tool lists Spring AI builds are
  * rewritten here. A call that leaves out {@code arguments} altogether is also given an
@@ -32,9 +34,14 @@ class StrictToolSchemas implements BeanPostProcessor {
 		Tool tool = specification.tool();
 		Map<String, Object> schema = new LinkedHashMap<>(tool.inputSchema());
 		schema.put("additionalProperties", false);
-		return new SyncToolSpecification(new Tool(tool.name(), tool.title(), tool.description(), schema,
-				tool.outputSchema(), tool.annotations(), tool.meta(), tool.icons()),
-				(exchange, request) -> specification.callHandler().apply(exchange, withArguments(request)));
+		Tool strict = new Tool(tool.name(), tool.title(), tool.description(), schema, tool.outputSchema(),
+				tool.annotations(), tool.meta(), tool.icons());
+		return new SyncToolSpecification(strict, (exchange, request) -> {
+			CallToolRequest complete = withArguments(request);
+			CallToolResult refusal = ToolErrorTexts.refusal(strict, complete.arguments());
+			return refusal != null ? refusal
+					: ToolErrorTexts.once(specification.callHandler().apply(exchange, complete));
+		});
 	}
 
 	private static CallToolRequest withArguments(CallToolRequest request) {

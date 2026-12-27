@@ -62,7 +62,12 @@ final class GraphQlRejections {
 		}
 		HeldError held = new HeldError(response);
 		next.handle(held);
+		// An asynchronous answer is written later, so its errors must no longer be held.
+		held.holding = false;
 		if (request.isAsyncStarted() || response.isCommitted()) {
+			if (held.error != 0) {
+				response.sendError(held.error);
+			}
 			return;
 		}
 		int status = held.error != 0 ? held.error : response.getStatus();
@@ -161,8 +166,10 @@ final class GraphQlRejections {
 		}
 	}
 
-	/** Keeps an error from being sent until its message is known. */
+	/** Keeps an error from being sent until its message is known, while {@code holding}. */
 	private static final class HeldError extends HttpServletResponseWrapper {
+
+		private boolean holding = true;
 
 		private int error;
 
@@ -171,13 +178,23 @@ final class GraphQlRejections {
 		}
 
 		@Override
-		public void sendError(int status) {
-			this.error = status;
+		public void sendError(int status) throws IOException {
+			if (this.holding) {
+				this.error = status;
+			}
+			else {
+				super.sendError(status);
+			}
 		}
 
 		@Override
-		public void sendError(int status, String message) {
-			this.error = status;
+		public void sendError(int status, String message) throws IOException {
+			if (this.holding) {
+				this.error = status;
+			}
+			else {
+				super.sendError(status, message);
+			}
 		}
 
 	}

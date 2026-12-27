@@ -1,7 +1,13 @@
 package com.building.data.services.testBuilding.graphql;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+
+import graphql.ErrorType;
+import graphql.GraphQLError;
+import graphql.GraphqlErrorBuilder;
+import graphql.language.SourceLocation;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -23,6 +29,8 @@ class ErrorTextsTests {
 					+ "is not a valid 'Category' - Literal value not in allowable values",
 			"Validation error (BadValueForDefaultArg) : Bad default value 'EnumValue{name='ROOF'}' "
 					+ "for type 'Category'",
+			"Validation error (WrongType@[elements]) : argument 'category' with value 'EnumValue{name='ROOF'}' "
+					+ "is not a valid 'Category'",
 			"Variable 'c' has an invalid value: Invalid input for enum 'Category'. No value found for name 'ROOF'" })
 	void namesACategoryThatDoesNotExist(String message) {
 		assertThat(ErrorTexts.text(message, Map.of())).isEqualTo(UNKNOWN);
@@ -35,6 +43,33 @@ class ErrorTextsTests {
 
 		assertThat(ErrorTexts.text(message, Map.of()))
 				.isEqualTo("Write the category without quotes: WALL, DOOR, WINDOW or ROOM.");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '`', textBlock = """
+			Bad default value 'StringValue{value='WALL'}' for type 'Category' | Write the category without quotes: WALL, DOOR, WINDOW or ROOM.
+			value 'IntValue{value=3}' is not a valid 'Category'               | '3' is not a category. Use WALL, DOOR, WINDOW or ROOM.
+			but it was a 'Integer'                                            | but it was a 'number'
+			but it was a 'LinkedHashMap'                                      | but it was a 'object'
+			""")
+	void rewordsQuotedDefaultsNumbersAndJavaTypes(String message, String expected) {
+		assertThat(ErrorTexts.text(message, Map.of())).isEqualTo(expected);
+	}
+
+	@Test
+	void rewordingKeepsEverythingButTheMessage() {
+		GraphQLError error = GraphqlErrorBuilder.newError()
+				.message("%s", "but it was a 'Integer' 100%")
+				.location(new SourceLocation(1, 7))
+				.path(List.of("elements"))
+				.errorType(ErrorType.ValidationError)
+				.extensions(Map.of("key", "value"))
+				.build();
+
+		GraphQLError reworded = ErrorTexts.reworded(error, Map.of());
+
+		assertThat(reworded.getMessage()).isEqualTo("but it was a 'number' 100%");
+		assertThat(reworded).usingRecursiveComparison().ignoringFields("message").isEqualTo(error);
 	}
 
 	@Test

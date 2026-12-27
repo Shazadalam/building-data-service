@@ -33,11 +33,11 @@ class ErrorTexts implements WebGraphQlInterceptor {
 			+ " or " + NAMES.getLast();
 
 	private static final Pattern QUOTED = Pattern
-			.compile("(?s).*value 'StringValue\\{value='.*'\\}' is not a valid 'Category'.*");
+			.compile("(?s).*value 'StringValue\\{value='.*'\\}' (?:is not a valid|for type) 'Category'.*");
 
 	private static final List<Pattern> UNKNOWN = List.of(
-			Pattern.compile("(?s).*(?:value|default value) 'EnumValue\\{name='(\\w+)'\\}' (?:is not a valid|for type) "
-					+ "'Category'.*"),
+			Pattern.compile("(?s).*value '(?:Enum|Int|Float|Boolean)Value\\{(?:name|value)='?([\\w.+-]+)'?\\}' "
+					+ "(?:is not a valid|for type) 'Category'.*"),
 			Pattern.compile("(?s)Variable '\\w+' has an invalid value: Invalid input for enum 'Category'\\. "
 					+ "No value found for name '(.*)'"));
 
@@ -54,6 +54,14 @@ class ErrorTexts implements WebGraphQlInterceptor {
 	/** The name of a node class, as in "Expected an AST type of 'StringValue'". */
 	private static final Pattern NODE = Pattern.compile("'(Enum|String|Int|Float|Boolean|Array|Object)Value'");
 
+	/** The Java class of a variable's value, as in "but it was a 'LinkedHashMap'". */
+	private static final Pattern JAVA_TYPE = Pattern
+			.compile("but it was a '(Integer|Long|BigInteger|Double|BigDecimal|Boolean|LinkedHashMap|ArrayList)'");
+
+	private static final Map<String, String> JSON_TYPES = Map.of("Integer", "number", "Long", "number",
+			"BigInteger", "number", "Double", "number", "BigDecimal", "number", "Boolean", "boolean",
+			"LinkedHashMap", "object", "ArrayList", "array");
+
 	@Override
 	public Mono<WebGraphQlResponse> intercept(WebGraphQlRequest request, Chain chain) {
 		return chain.next(request).map(response -> {
@@ -67,7 +75,7 @@ class ErrorTexts implements WebGraphQlInterceptor {
 		});
 	}
 
-	private static GraphQLError reworded(GraphQLError error, Map<String, Object> variables) {
+	static GraphQLError reworded(GraphQLError error, Map<String, Object> variables) {
 		String message = text(error.getMessage(), variables);
 		if (message.equals(error.getMessage())) {
 			return error;
@@ -103,7 +111,9 @@ class ErrorTexts implements WebGraphQlInterceptor {
 		String text = COMPOSITE.matcher(message)
 				.replaceAll(found -> found.group(1).equals("Array") ? "'[...]'" : "'{...}'");
 		text = VALUE.matcher(text).replaceAll("$2").replace("NullValue{}", "null");
-		return NODE.matcher(text).replaceAll(found -> "'" + found.group(1).toLowerCase(Locale.ROOT) + "'");
+		text = NODE.matcher(text).replaceAll(found -> "'" + found.group(1).toLowerCase(Locale.ROOT) + "'");
+		return JAVA_TYPE.matcher(text)
+				.replaceAll(found -> "but it was a '" + JSON_TYPES.get(found.group(1)) + "'");
 	}
 
 }

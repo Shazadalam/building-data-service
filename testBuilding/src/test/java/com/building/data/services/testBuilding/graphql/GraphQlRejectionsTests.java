@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -82,6 +83,30 @@ class GraphQlRejectionsTests {
 		refusedWith(415, "POST", "text/plain", "{\"query\":5}");
 
 		assertThat(this.response.getStatus()).isEqualTo(415);
+	}
+
+	@Test
+	void leavesANumericQueryWithAnUnknownCharsetToSpring() throws Exception {
+		refusedWith(415, "POST", "application/json;charset=nonsense", "{\"query\":5}");
+
+		assertThat(this.response.getStatus()).isEqualTo(415);
+		assertThat(this.response.getContentAsString()).isEmpty();
+	}
+
+	/** For example a timeout, which comes after the filter has returned. */
+	@Test
+	void passesOnAnErrorOfAnAsynchronousAnswer() throws Exception {
+		MockHttpServletRequest request = request("POST", "application/json");
+		request.setAsyncSupported(true);
+		HttpServletResponse[] later = new HttpServletResponse[1];
+
+		GraphQlRejections.handle(request, this.response, "{\"query\":\"a\"}".getBytes(StandardCharsets.UTF_8), held -> {
+			request.startAsync(request, held);
+			later[0] = held;
+		});
+		later[0].sendError(503);
+
+		assertThat(this.response.getStatus()).isEqualTo(503);
 	}
 
 	@Test

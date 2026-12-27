@@ -4,6 +4,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import com.building.data.services.testBuilding.access.BufferedRequest;
 import io.modelcontextprotocol.spec.McpError;
@@ -38,6 +39,9 @@ class McpErrorBodies implements BeanPostProcessor {
 
 	private static final String NO_SESSION = "Session not found";
 
+	private static final String INVALID_ACCEPT =
+			"Invalid Accept headers. Expected TEXT_EVENT_STREAM and APPLICATION_JSON";
+
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@Override
@@ -49,11 +53,16 @@ class McpErrorBodies implements BeanPostProcessor {
 		return bean;
 	}
 
-	static ServerResponse filter(ServerRequest request, HandlerFunction<ServerResponse> next) throws Exception {
+	static ServerResponse filter(ServerRequest incoming, HandlerFunction<ServerResponse> next) throws Exception {
+		ServerRequest request = incoming;
 		if (HttpMethod.POST.equals(request.method())) {
+			// The transport parses Accept outside its own error handling.
+			if (!readable(incoming.headers()::accept)) {
+				return error(HttpStatus.BAD_REQUEST, McpSchema.ErrorCodes.METHOD_NOT_FOUND, INVALID_ACCEPT);
+			}
 			// One byte over the transport's limit, so that it still rejects a larger body.
 			byte[] body = request.servletRequest().getInputStream().readNBytes(MAX_BYTES + 1);
-			if (body.length <= MAX_BYTES && isJsonNull(body, charset(request))) {
+			if (body.length <= MAX_BYTES && isJsonNull(body, request)) {
 				return error(HttpStatus.BAD_REQUEST, McpSchema.ErrorCodes.INVALID_REQUEST, "Invalid message format");
 			}
 			// The transport reads the servlet request itself, so it gets one that still has the body.
@@ -68,9 +77,9 @@ class McpErrorBodies implements BeanPostProcessor {
 		return response;
 	}
 
-	/** Leaves out the session id the caller sent, and whatever an unexpected failure says. */
+	/** Leaves out the session id the caller sent, and whatever an internal error says. */
 	private static String message(HttpStatusCode status, String message) {
-		if (status.is5xxServerError()) {
+		if (status.value() == HttpStatus.INTERNAL_SERVER_ERROR.value()) {
 			return "Internal server error";
 		}
 		return message.startsWith(NO_SESSION) ? NO_SESSION : message;
@@ -88,18 +97,26 @@ class McpErrorBodies implements BeanPostProcessor {
 				.body(JSON.writeValueAsBytes(body));
 	}
 
-	private static boolean isJsonNull(byte[] body, Charset charset) {
+	/** A charset that cannot be read is left for the transport to reject. */
+	private static boolean isJsonNull(byte[] body, ServerRequest request) {
 		try {
+			Charset charset = request.headers().contentType().map(MediaType::getCharset).orElse(StandardCharsets.UTF_8);
 			return JSON.readTree(new String(body, charset)).isNull();
 		}
-		catch (JacksonException ex) {
-			// Not JSON: left for the transport to reject.
+		catch (JacksonException | IllegalArgumentException ex) {
+			// Not JSON, or a bad Content-Type.
 			return false;
 		}
 	}
 
-	private static Charset charset(ServerRequest request) {
-		return request.headers().contentType().map(MediaType::getCharset).orElse(StandardCharsets.UTF_8);
+	private static boolean readable(Supplier<?> header) {
+		try {
+			header.get();
+			return true;
+		}
+		catch (IllegalArgumentException ex) {
+			return false;
+		}
 	}
 
 }

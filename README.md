@@ -257,6 +257,7 @@ For curl instead of Postman, see [`docs/manual-testing.md`](docs/manual-testing.
 | `null` where a value is required | GraphQL error naming it |
 | Subscription | GraphQL error `Subscriptions are not supported` |
 | Misspelled MCP argument | Tool error naming it |
+| Bad MCP request: no or unknown session, wrong `Accept`, invalid body | Plain JSON-RPC error, no stack trace |
 
 ### Operation
 
@@ -321,6 +322,7 @@ behaviour at the time they were written; later ones change some of it.
 | [009 Null errors](specs/009-graphql-null-errors.md) | A misplaced `null` gives a clear error instead of a server error | `NullValueAcceptanceTest` |
 | [010 Manual testing readiness](specs/010-ready-for-manual-testing.md) | Rooms and walls, API key, CORS, schema introspection, subscriptions refused, safe log lines, manual testing guide | `ReadinessAcceptanceTest` |
 | [011 Error messages](specs/011-clear-error-messages.md) | `401`, `403` and `413` say why | `ErrorMessageAcceptanceTest` |
+| [012 MCP error bodies](specs/012-mcp-error-bodies.md) | MCP errors without stack traces; a `null` body is `400` | `McpErrorAcceptanceTest` |
 
 ## Agent, hooks and guardrails
 

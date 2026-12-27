@@ -122,10 +122,10 @@ class ErrorMessageAcceptanceTest {
     @ValueSource(strings = {"POST", "OPTIONS"})
     void foreignOrigin(String method) throws Exception {
         HttpResponse<String> reply = send(method, "/mcp", null, KEY_HEADER, KEY,
-                "Origin", "http://evil.example", "Access-Control-Request-Method", "POST");
+                "Origin", "http://test.example", "Access-Control-Request-Method", "POST");
 
         assertRejected(reply, 403, "Forbidden", "/mcp", ORIGIN);
-        assertThat(reply.body()).doesNotContain("evil.example");
+        assertThat(reply.body()).doesNotContain("test.example");
     }
 
     @Test

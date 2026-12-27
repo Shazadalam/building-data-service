@@ -936,7 +936,7 @@
               },
               {
                 "key": "Origin",
-                "value": "http://evil.example"
+                "value": "http://test.example"
               }
             ],
             "body": {

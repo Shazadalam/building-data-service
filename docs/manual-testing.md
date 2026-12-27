@@ -154,7 +154,7 @@ A foreign origin on MCP. Expected: `403` with `Origin not allowed; only
 localhost, 127.0.0.1 and [::1] may call /mcp`.
 
 ```bash
-curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "Origin: http://evil.example" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{}'
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "Origin: http://test.example" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 A browser preflight from a local page. Expected: `200` with

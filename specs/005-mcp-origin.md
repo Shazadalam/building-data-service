@@ -14,8 +14,8 @@ tools, including through DNS rebinding.
 ## Rules
 - The check applies to every method the MCP transport serves on `/mcp`: GET, POST
   and DELETE.
-- The host must match exactly. `http://localhost.evil.example` and
-  `http://evil.example/localhost` are rejected.
+- The host must match exactly. `http://localhost.test.example` and
+  `http://test.example/localhost` are rejected.
 - A rejected request runs no tool and creates no session.
 - Tools, results and errors behave as in spec 004 for served requests.
 - `/graphql`, `GET /version` and health behave as before, with or without an

@@ -26,9 +26,9 @@ class OriginValidatorTests {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "http://evil.example", "http://localhost.evil.example",
-			"http://127.0.0.1.evil.example", "http://evil.example/localhost", "http://localhost@evil.example",
-			"http://localhost:3000.evil.example", "http://localhost:", "http://localhost/", "http://192.168.1.10",
+	@ValueSource(strings = { "http://test.example", "http://localhost.test.example",
+			"http://127.0.0.1.test.example", "http://test.example/localhost", "http://localhost@test.example",
+			"http://localhost:3000.test.example", "http://localhost:", "http://localhost/", "http://192.168.1.10",
 			"ftp://localhost", "localhost", "null", "", " " })
 	void rejectsEverythingElse(String origin) {
 		assertRejected(() -> validate("Origin", origin));
@@ -36,19 +36,19 @@ class OriginValidatorTests {
 
 	@Test
 	void findsTheHeaderWhateverItsCase() {
-		assertRejected(() -> validate("origin", "http://evil.example"));
+		assertRejected(() -> validate("origin", "http://test.example"));
 		assertRejected(() -> validate("ORIGIN", ""));
 	}
 
 	@Test
 	void everyValueMustBeLocal() {
 		assertRejected(() -> this.validator
-				.validateHeaders(Map.of("Origin", List.of("http://localhost", "http://evil.example"))));
+				.validateHeaders(Map.of("Origin", List.of("http://localhost", "http://test.example"))));
 	}
 
 	@Test
 	void allowsARequestWithNoOrigin() {
-		assertThatCode(() -> this.validator.validateHeaders(Map.of("Host", List.of("evil.example"))))
+		assertThatCode(() -> this.validator.validateHeaders(Map.of("Host", List.of("test.example"))))
 				.doesNotThrowAnyException();
 	}
 

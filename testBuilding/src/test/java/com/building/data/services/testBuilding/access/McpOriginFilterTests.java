@@ -16,12 +16,12 @@ class McpOriginFilterTests {
 			/mcp, NONE, 200
 			/mcp, http://localhost:3000, 200
 			/mcp, https://[::1], 200
-			/mcp, http://evil.example, 403
-			/mc%70, http://evil.example, 403
+			/mcp, http://test.example, 403
+			/mc%70, http://test.example, 403
 			/mcp, null, 403
 			/mcp, '', 403
 			/mcp, http://localhost:99999999999, 403
-			/graphql, http://evil.example, 200
+			/graphql, http://test.example, 200
 			""")
 	void onlyLocalOriginsReachMcp(String path, String origin, int expected) throws Exception {
 		MockHttpServletRequest request = new MockHttpServletRequest("POST", path);

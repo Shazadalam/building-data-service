@@ -1,5 +1,12 @@
 package com.building.data.services.testBuilding.mcp;
 
+import io.modelcontextprotocol.json.jackson3.JacksonMcpJsonMapper;
+import io.modelcontextprotocol.server.McpServer;
+import tools.jackson.databind.json.JsonMapper;
+
+import org.springframework.ai.mcp.customizer.McpServerCustomizer;
+import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServerTransportProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +24,18 @@ class McpArgumentsConfig {
 	@Bean
 	static StrictToolSchemas strictToolSchemas() {
 		return new StrictToolSchemas();
+	}
+
+	/** {@link ToolErrorTexts} validates instead, to word the error itself. */
+	@Bean
+	McpServerCustomizer<McpServer.SyncSpecification<?>> toolValidationInTheWrapper() {
+		return server -> server.validateToolInputs(false);
+	}
+
+	@Bean
+	McpServerCustomizer<WebMvcStreamableServerTransportProvider.Builder> unknownToolName(
+			@Qualifier("mcpServerJsonMapper") JsonMapper jsonMapper) {
+		return transport -> transport.jsonMapper(new UnknownToolName(new JacksonMcpJsonMapper(jsonMapper)));
 	}
 
 }

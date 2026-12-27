@@ -224,7 +224,7 @@ requests use.
 | GraphQL | Queries, filters, links, schema introspection |
 | MCP | Session, both tools, tool errors |
 | Authentication and origin | Missing and wrong key, bearer token, foreign origin, preflight |
-| Limits and errors | Size, depth, width, alias, subscription, `null`, unknown field |
+| Limits and errors | Size, depth, width, alias, subscription, `null`, unknown field, unreadable requests, wrong category, missing variable |
 
 From the command line, with Node.js installed:
 
@@ -252,11 +252,16 @@ For curl instead of Postman, see [`docs/manual-testing.md`](docs/manual-testing.
 | Unknown element id | GraphQL: `null`. MCP: tool error |
 | Filter that matches nothing | Empty list |
 | Body over 10,240 bytes | `413` with a `message` |
-| Body that is just `null` | `400` |
+| Empty body, or one that is not a JSON object | `400`; `message` says which |
+| No `query` string | `400`, `Request body has no "query" string` |
+| `GET /graphql`, or a `Content-Type` that is not JSON | `405` or `415` with a `message` |
+| Category that does not exist, or one in quotes | GraphQL error listing the categories |
+| Variable declared with `!` and left out | GraphQL error `Variable 'i' was not provided` |
+| Missing, unknown or wrong MCP argument | Tool error naming each one |
+| Unknown MCP tool | JSON-RPC error `Unknown tool: nope`, naming it |
 | Query too deep, too wide or with too long an alias | GraphQL error, no data |
 | `null` where a value is required | GraphQL error naming it |
 | Subscription | GraphQL error `Subscriptions are not supported` |
-| Misspelled MCP argument | Tool error naming it |
 | Bad MCP request: no or unknown session, wrong `Accept`, invalid body | Plain JSON-RPC error, no stack trace |
 
 ### Operation
@@ -285,7 +290,7 @@ test and tags a release `v0.1.<run number>`.
 ## Project layout and workflow
 
 ```
-specs/                 one file per feature, 001 to 010
+specs/                 one file per feature, 001 to 013
 docs/                  workflow, manual testing guide, Postman collection
 testBuilding/
   src/main/java/.../testBuilding/
@@ -323,6 +328,7 @@ behaviour at the time they were written; later ones change some of it.
 | [010 Manual testing readiness](specs/010-ready-for-manual-testing.md) | Rooms and walls, API key, CORS, schema introspection, subscriptions refused, safe log lines, manual testing guide | `ReadinessAcceptanceTest` |
 | [011 Error messages](specs/011-clear-error-messages.md) | `401`, `403` and `413` say why | `ErrorMessageAcceptanceTest` |
 | [012 MCP error bodies](specs/012-mcp-error-bodies.md) | MCP errors without stack traces; a `null` body is `400` | `McpErrorAcceptanceTest` |
+| [013 Clear error texts](specs/013-clear-error-texts.md) | Every error says what to fix | `ClearErrorAcceptanceTest` |
 
 ## Agent, hooks and guardrails
 

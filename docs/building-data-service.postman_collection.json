@@ -786,7 +786,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Missing X-API-Key header\"));"
                 ]
               }
             }
@@ -836,7 +837,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Invalid API key in X-API-Key header\"));"
                 ]
               }
             }
@@ -878,7 +880,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Bearer tokens are not supported; send the API key in the X-API-Key header\"));"
                 ]
               }
             }
@@ -914,7 +917,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Missing X-API-Key header\"));"
                 ]
               }
             }
@@ -951,7 +955,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Origin not allowed; only localhost, 127.0.0.1 and [::1] may call /mcp\"));"
                 ]
               }
             }
@@ -1025,7 +1030,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"status 413\", () => pm.response.to.have.status(413));"
+                  "pm.test(\"status 413\", () => pm.response.to.have.status(413));",
+                  "pm.test(\"message\", () => pm.expect(pm.response.json().message).to.eql(\"Request body is larger than 10240 bytes\"));"
                 ]
               }
             },

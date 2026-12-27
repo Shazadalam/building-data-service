@@ -35,6 +35,10 @@ class McpOriginFilterTests {
 
 		assertThat(response.getStatus()).isEqualTo(expected);
 		assertThat(chain.getRequest() != null).isEqualTo(expected == 200);
+		if (expected == 403) {
+			assertThat(response.getContentAsString()).contains(
+					"\"message\":\"Origin not allowed; only localhost, 127.0.0.1 and [::1] may call /mcp\"");
+		}
 	}
 
 }

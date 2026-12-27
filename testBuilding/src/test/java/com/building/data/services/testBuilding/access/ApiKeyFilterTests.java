@@ -49,6 +49,26 @@ class ApiKeyFilterTests {
 	}
 
 	@ParameterizedTest
+	@CsvSource(nullValues = "NONE", textBlock = """
+			NONE, NONE, Missing X-API-Key header
+			NONE, Basic abc, Missing X-API-Key header
+			NONE, Bearer token-9912, Bearer tokens are not supported; send the API key in the X-API-Key header
+			NONE, bEARER token-9912, Bearer tokens are not supported; send the API key in the X-API-Key header
+			guess-4471, NONE, Invalid API key in X-API-Key header
+			guess-4471, Bearer token-9912, Invalid API key in X-API-Key header
+			""")
+	void theMessageSaysWhy(String sent, String authorization, String message) throws Exception {
+		MockHttpServletRequest request = request("/graphql", sent);
+		if (authorization != null) {
+			request.addHeader("Authorization", authorization);
+		}
+
+		assertThat(status("secret", request)).isEqualTo(401);
+		assertThat(this.response.getContentAsString()).contains("\"message\":\"" + message + "\"")
+				.doesNotContain("guess-4471", "token-9912", "secret");
+	}
+
+	@ParameterizedTest
 	@ValueSource(strings = { "", "   " })
 	void aBlankKeyTurnsTheCheckOff(String key) throws Exception {
 		assertThat(status(key, request("/graphql", null))).isEqualTo(200);

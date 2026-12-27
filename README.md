@@ -72,7 +72,16 @@ BUILDING_API_KEY=local-test-key java -jar testBuilding/build/libs/testBuilding-0
 - Health, `/version` and CORS preflight requests never need the key.
 - There are no users, roles or bearer tokens. An `Authorization` header does not
   give access.
-- A request rejected for its key, origin or body size says why in `message`.
+- A request rejected for its key, origin or body size says why in `message`:
+
+| Status | `message` |
+|---|---|
+| `401` | `Missing X-API-Key header` |
+| `401` | `Invalid API key in X-API-Key header` |
+| `401` | `Bearer tokens are not supported; send the API key in the X-API-Key header` |
+| `403` | `Origin not allowed; only localhost, 127.0.0.1 and [::1] may call /mcp` |
+| `413` | `Request body is larger than 10240 bytes` |
+
 - The service does not provide TLS. Put it behind HTTPS before sending a key
   over a network.
 
@@ -311,7 +320,7 @@ behaviour at the time they were written; later ones change some of it.
 | [008 Request size](specs/008-graphql-request-size.md) | `413` over 10,240 bytes; aliases limited to 128 characters | `RequestSizeAcceptanceTest` |
 | [009 Null errors](specs/009-graphql-null-errors.md) | A misplaced `null` gives a clear error instead of a server error | `NullValueAcceptanceTest` |
 | [010 Manual testing readiness](specs/010-ready-for-manual-testing.md) | Rooms and walls, API key, CORS, schema introspection, subscriptions refused, safe log lines, manual testing guide | `ReadinessAcceptanceTest` |
-| [011 Error messages](specs/011-clear-error-messages.md) | `401`, `403` and `413` say why | none; `RejectionMessageTests` |
+| [011 Error messages](specs/011-clear-error-messages.md) | `401`, `403` and `413` say why | `ErrorMessageAcceptanceTest` |
 
 ## Agent, hooks and guardrails
 

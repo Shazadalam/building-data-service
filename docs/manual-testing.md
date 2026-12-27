@@ -150,6 +150,13 @@ curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json
 curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: wrong" -H "Content-Type: application/json" -d '{}'
 ```
 
+A bearer token instead of the key. Expected: `401` with `Bearer tokens are not
+supported; send the API key in the X-API-Key header`.
+
+```bash
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"query":"{ elements { id } }"}'
+```
+
 A foreign origin on MCP. Expected: `403` with `Origin not allowed; only
 localhost, 127.0.0.1 and [::1] may call /mcp`.
 

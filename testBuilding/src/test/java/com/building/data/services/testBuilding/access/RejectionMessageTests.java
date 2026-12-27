@@ -77,6 +77,7 @@ class RejectionMessageTests {
     private static void assertRejected(HttpResponse<String> reply, int status, String error, String path,
             String message) {
         assertThat(reply.statusCode()).isEqualTo(status);
+        assertThat(reply.headers().firstValue("Content-Type")).contains("application/json");
         JsonNode body = JSON.readTree(reply.body());
         assertThat(body.path("status").asInt()).isEqualTo(status);
         assertThat(body.path("error").asString()).isEqualTo(error);

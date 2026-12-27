@@ -52,6 +52,7 @@ class ApiKeyFilterTests {
 	@CsvSource(nullValues = "NONE", textBlock = """
 			NONE, NONE, Missing X-API-Key header
 			NONE, Basic abc, Missing X-API-Key header
+			NONE, Bearerabc, Missing X-API-Key header
 			NONE, Bearer token-9912, Bearer tokens are not supported; send the API key in the X-API-Key header
 			NONE, bEARER token-9912, Bearer tokens are not supported; send the API key in the X-API-Key header
 			guess-4471, NONE, Invalid API key in X-API-Key header

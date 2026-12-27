@@ -166,8 +166,10 @@ class RequestSizeFilterTests {
 		this.filter.doFilter(request, this.response, this.chain);
 	}
 
-	private void assertRejected() {
+	private void assertRejected() throws IOException {
 		assertThat(this.response.getStatus()).isEqualTo(413);
+		assertThat(this.response.getContentAsString())
+				.contains("\"message\":\"Request body is larger than 10240 bytes\"");
 		assertThat(this.chain.getRequest()).isNull();
 	}
 

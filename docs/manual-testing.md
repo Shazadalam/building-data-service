@@ -140,19 +140,28 @@ Expected: two results with `"isError":true`, naming `categroy` and `no-such-id`.
 
 ## Rejections
 
-Each command ending in `-w` prints only the status code.
+Each command ending in `-w` prints the body, then the status code.
 
-No key, then a wrong key. Expected: `401` twice.
+No key, then a wrong key. Expected: `401` twice, with `Missing X-API-Key header`
+and `Invalid API key in X-API-Key header`.
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -d '{"query":"{ elements { id } }"}'
-curl -s -o /dev/null -w "%{http_code}\n" "$BASE/mcp" -H "X-API-Key: wrong" -H "Content-Type: application/json" -d '{}'
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -d '{"query":"{ elements { id } }"}'
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "X-API-Key: wrong" -H "Content-Type: application/json" -d '{}'
 ```
 
-A foreign origin on MCP. Expected: `403`.
+A bearer token instead of the key. Expected: `401` with `Bearer tokens are not
+supported; send the API key in the X-API-Key header`.
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" "$BASE/mcp" -H "Origin: http://evil.example" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{}'
+curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{"query":"{ elements { id } }"}'
+```
+
+A foreign origin on MCP. Expected: `403` with `Origin not allowed; only
+localhost, 127.0.0.1 and [::1] may call /mcp`.
+
+```bash
+curl -s -w "\n%{http_code}\n" "$BASE/mcp" -H "Origin: http://test.example" -H "X-API-Key: $KEY" -H "Content-Type: application/json" -d '{}'
 ```
 
 A browser preflight from a local page. Expected: `200` with
@@ -162,10 +171,11 @@ A browser preflight from a local page. Expected: `200` with
 curl -s -i -X OPTIONS "$BASE/mcp" -H "Origin: http://localhost:3000" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: x-api-key"
 ```
 
-A request body over 10,240 bytes. Expected: `413`.
+A request body over 10,240 bytes. Expected: `413` with `Request body is larger
+than 10240 bytes`.
 
 ```bash
-printf '{"query":"%11000s"}' x | curl -s -o /dev/null -w "%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -H "X-API-Key: $KEY" --data-binary @-
+printf '{"query":"%11000s"}' x | curl -s -w "\n%{http_code}\n" "$BASE/graphql" -H "Content-Type: application/json" -H "X-API-Key: $KEY" --data-binary @-
 ```
 
 Too deep. Expected: an error containing `exceeds maximum allowed depth 6`.

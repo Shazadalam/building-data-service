@@ -39,7 +39,7 @@ class McpOriginAcceptanceTest {
             {"jsonrpc":"2.0","id":2,"method":"tools/call",
             "params":{"name":"get_element","arguments":{"id":"door-L2-003"}}}""";
 
-    private static final String EVIL = "http://evil.example";
+    private static final String EVIL = "http://test.example";
 
     private final HttpClient http = HttpClient.newHttpClient();
 
@@ -111,12 +111,12 @@ class McpOriginAcceptanceTest {
     @ParameterizedTest
     @ValueSource(strings = {
             EVIL,
-            "https://evil.example:443",
-            "http://localhost.evil.example",
-            "http://127.0.0.1.evil.example",
-            "http://evil.example/localhost",
-            "http://localhost@evil.example",
-            "http://localhost:3000.evil.example",
+            "https://test.example:443",
+            "http://localhost.test.example",
+            "http://127.0.0.1.test.example",
+            "http://test.example/localhost",
+            "http://localhost@test.example",
+            "http://localhost:3000.test.example",
             "http://192.168.1.10",
             "ftp://localhost",
             "localhost",

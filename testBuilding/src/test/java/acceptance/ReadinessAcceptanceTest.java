@@ -47,7 +47,7 @@ class ReadinessAcceptanceTest {
 
     private static final String LOCAL = "http://localhost:3000";
 
-    private static final String EVIL = "http://evil.example";
+    private static final String EVIL = "http://test.example";
 
     private static final String ALLOW_ORIGIN = "Access-Control-Allow-Origin";
 
@@ -269,7 +269,7 @@ class ReadinessAcceptanceTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { EVIL, "http://localhost.evil.example", "null" })
+    @ValueSource(strings = { EVIL, "http://localhost.test.example", "null" })
     void aForeignPreflightGets403(String origin) throws Exception {
         Reply reply = preflight("/mcp", origin, "POST");
 

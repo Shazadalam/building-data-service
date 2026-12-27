@@ -37,8 +37,8 @@ class AccessConfigTests {
 
 	@ParameterizedTest
 	@CsvSource({
-			"OPTIONS, evil.example, http://evil.example",
-			"POST, evil.example, http://evil.example",
+			"OPTIONS, test.example, http://test.example",
+			"POST, test.example, http://test.example",
 			"OPTIONS, localhost, http://localhost:99999999999",
 			"POST, localhost, http://localhost:99999999999",
 			"POST, localhost, http://localhost:65536"

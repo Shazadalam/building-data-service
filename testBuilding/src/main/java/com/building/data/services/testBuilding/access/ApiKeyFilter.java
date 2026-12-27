@@ -9,6 +9,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.RequestPath;
 import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -52,10 +54,21 @@ class ApiKeyFilter extends OncePerRequestFilter {
 		}
 		String sent = request.getHeader(HEADER);
 		if (sent == null || !MessageDigest.isEqual(sent.getBytes(StandardCharsets.UTF_8), this.key)) {
-			response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+			Rejection.send(request, response, HttpStatus.UNAUTHORIZED, reason(sent, request));
 			return;
 		}
 		chain.doFilter(request, response);
+	}
+
+	private static String reason(String sent, HttpServletRequest request) {
+		if (sent != null) {
+			return "Invalid API key in " + HEADER + " header";
+		}
+		String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+		if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
+			return "Bearer tokens are not supported; send the API key in the " + HEADER + " header";
+		}
+		return "Missing " + HEADER + " header";
 	}
 
 }

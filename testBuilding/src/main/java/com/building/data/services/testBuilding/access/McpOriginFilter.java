@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.RequestPath;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.pattern.PathPattern;
@@ -34,7 +35,8 @@ class McpOriginFilter extends OncePerRequestFilter {
 		var path = RequestPath.parse(request.getRequestURI(), request.getContextPath()).pathWithinApplication();
 		if (this.mcpPath.matches(path) && !Collections.list(request.getHeaders(HttpHeaders.ORIGIN))
 				.stream().allMatch(OriginValidator::allows)) {
-			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+			Rejection.send(request, response, HttpStatus.FORBIDDEN,
+					"Origin not allowed; only localhost, 127.0.0.1 and [::1] may call /mcp");
 			return;
 		}
 		chain.doFilter(request, response);

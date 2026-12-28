@@ -14,6 +14,7 @@ Java 21, Spring Boot 4, Spring for GraphQL, Spring AI (MCP server), Gradle.
 - [Data](#data)
 - [GraphQL API](#graphql-api)
 - [MCP server](#mcp-server)
+- [Testing in the browser](#testing-in-the-browser)
 - [Testing with Postman](#testing-with-postman)
 - [Scenarios handled](#scenarios-handled)
 - [Build and test](#build-and-test)
@@ -205,6 +206,27 @@ curl -i http://localhost:8080/mcp \
 Then send `notifications/initialized` and `tools/call` with that header. The
 full sequence is in the [manual testing guide](docs/manual-testing.md#mcp).
 
+## Testing in the browser
+
+Start the service and open <http://localhost:8080>. These pages need no key;
+calls to `/graphql` and `/mcp` made from them do.
+
+| Page | What it does |
+|---|---|
+| `/` | What the service is, with links to the two tools |
+| `/swagger-ui.html` | Every endpoint with example requests, from `/openapi.json` |
+| `/graphiql` | GraphQL editor with schema completion |
+
+- **Swagger UI:** press **Authorize** and enter your key. For MCP, run
+  `initialize`, copy the `Mcp-Session-Id` response header into that field of the
+  later calls, then run the other examples in order. MCP calls work on
+  `localhost`; the origin rule rejects other host names.
+- **GraphiQL:** add `{"X-API-Key": "local-test-key"}` in the **Headers** editor,
+  with your own key, then reload the page so that it can read the schema. GraphiQL
+  keeps that header in the browser's local storage; remove it there on a shared
+  computer. The page loads its scripts from `esm.sh`, so it needs internet
+  access.
+
 ## Testing with Postman
 
 1. Start the service as in [Quick start](#quick-start).
@@ -220,7 +242,7 @@ requests use.
 
 | Folder | Covers |
 |---|---|
-| Health and version | The two open endpoints |
+| Health and version | The open endpoints and browser pages |
 | GraphQL | Queries, filters, links, schema introspection |
 | MCP | Session, both tools, tool errors |
 | Authentication and origin | Missing and wrong key, bearer token, foreign origin, preflight |
@@ -290,7 +312,7 @@ test and tags a release `v0.1.<run number>`.
 ## Project layout and workflow
 
 ```
-specs/                 one file per feature, 001 to 013
+specs/                 one file per feature, 001 to 014
 docs/                  workflow, manual testing guide, Postman collection
 testBuilding/
   src/main/java/.../testBuilding/
@@ -329,6 +351,7 @@ behaviour at the time they were written; later ones change some of it.
 | [011 Error messages](specs/011-clear-error-messages.md) | `401`, `403` and `413` say why | `ErrorMessageAcceptanceTest` |
 | [012 MCP error bodies](specs/012-mcp-error-bodies.md) | MCP errors without stack traces; a `null` body is `400` | `McpErrorAcceptanceTest` |
 | [013 Clear error texts](specs/013-clear-error-texts.md) | Every error says what to fix | `ClearErrorAcceptanceTest` |
+| [014 Homepage](specs/014-homepage.md) | Homepage, Swagger UI and GraphiQL | `HomepageAcceptanceTest` |
 
 ## Agent, hooks and guardrails
 

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>building-data-service</title>
+<style>
+  body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  td { padding: 0.2rem 1rem 0.2rem 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<h1>building-data-service</h1>
+<p>A read-only service over a made-up building model: walls, doors, windows and rooms on three
+levels. It offers the same data through a GraphQL API and an MCP server for AI agents.</p>
+
+<h2>Try it in the browser</h2>
+<ul>
+  <li><a href="swagger-ui.html">Swagger UI</a>: every endpoint, with example requests</li>
+  <li><a href="graphiql">GraphiQL</a>: write GraphQL queries with schema completion</li>
+</ul>
+
+<h2>Endpoints</h2>
+<table>
+  <tr><td><code>/graphql</code></td><td>GraphQL API (POST). Needs a key.</td></tr>
+  <tr><td><code>/mcp</code></td><td>MCP server over Streamable HTTP. Needs a key.</td></tr>
+  <tr><td><code>/version</code></td><td>Application name and version</td></tr>
+  <tr><td><code>/actuator/health</code></td><td>Health check</td></tr>
+</table>
+
+<h2>Sending the key</h2>
+<p>Send it in the <code>X-API-Key</code> request header. In Swagger UI use <b>Authorize</b>; in
+GraphiQL add the header in the <b>Headers</b> editor and reload the page. The README of the project says how a key is set.</p>
+</body>
+</html>

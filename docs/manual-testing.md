@@ -35,6 +35,16 @@ gql() {
 }
 ```
 
+## Browser pages
+
+No key is needed to open them.
+
+```bash
+for p in / /swagger-ui.html /graphiql /openapi.json; do curl -s -L -o /dev/null -w "$p %{http_code}\n" "$BASE$p"; done
+```
+Expected: `200` four times. In a browser, open `http://localhost:8080` and
+follow the two links.
+
 ## Health and version
 
 No key is needed.

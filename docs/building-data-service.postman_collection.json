@@ -84,6 +84,98 @@
               }
             }
           ]
+        },
+        {
+          "name": "Homepage",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"body has building-data-service\", () => pm.expect(pm.response.text()).to.include(\"building-data-service\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/swagger-ui.html",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"body has swagger-ui\", () => pm.expect(pm.response.text()).to.include(\"swagger-ui\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GraphiQL",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/graphiql",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"body has graphiql\", () => pm.expect(pm.response.text()).to.include(\"graphiql\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI description",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/openapi.json",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"body has openapi\", () => pm.expect(pm.response.text()).to.include(\"openapi\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

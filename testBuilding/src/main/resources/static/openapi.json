@@ -1,0 +1,238 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "building-data-service",
+    "version": "1",
+    "description": "A read-only service over a made-up building model. Press Authorize and enter the API key before calling /graphql or /mcp."
+  },
+  "servers": [
+    {
+      "url": "."
+    }
+  ],
+  "paths": {
+    "/version": {
+      "get": {
+        "summary": "Application name and version",
+        "responses": {
+          "200": {
+            "description": "Name and version"
+          }
+        }
+      }
+    },
+    "/actuator/health": {
+      "get": {
+        "summary": "Health check",
+        "responses": {
+          "200": {
+            "description": "Status"
+          }
+        }
+      }
+    },
+    "/graphql": {
+      "post": {
+        "summary": "Run a GraphQL query",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "query"
+                ],
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  },
+                  "variables": {
+                    "type": "object"
+                  }
+                }
+              },
+              "examples": {
+                "allElements": {
+                  "summary": "All elements",
+                  "value": {
+                    "query": "{ elements { id category name level } }"
+                  }
+                },
+                "elementById": {
+                  "summary": "One element by id",
+                  "value": {
+                    "query": "query($id: ID!) { element(id: $id) { id name level properties { name value } host { id } } }",
+                    "variables": {
+                      "id": "door-L2-003"
+                    }
+                  }
+                },
+                "filtered": {
+                  "summary": "Filter by category and level",
+                  "value": {
+                    "query": "{ elements(category: ROOM, level: \"Level 3\") { id name walls { id } } }"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Data, or a list of errors"
+          },
+          "401": {
+            "description": "Missing or wrong key"
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "summary": "Send an MCP message",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "description": "Run the examples in order: initialize; copy the Mcp-Session-Id response header into the field below; notifications/initialized; then tools/list and the tool calls.",
+        "parameters": [
+          {
+            "name": "Mcp-Session-Id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Leave empty for initialize. For every other call, paste the Mcp-Session-Id response header of initialize."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "examples": {
+                "initialize": {
+                  "summary": "1. initialize",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "initialize",
+                    "params": {
+                      "protocolVersion": "2025-06-18",
+                      "capabilities": {},
+                      "clientInfo": {
+                        "name": "swagger",
+                        "version": "1"
+                      }
+                    }
+                  }
+                },
+                "initialized": {
+                  "summary": "2. notifications/initialized",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "method": "notifications/initialized"
+                  }
+                },
+                "toolsList": {
+                  "summary": "3. tools/list",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/list"
+                  }
+                },
+                "listElements": {
+                  "summary": "4. list_elements",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                      "name": "list_elements",
+                      "arguments": {
+                        "category": "ROOM",
+                        "level": "Level 3"
+                      }
+                    }
+                  }
+                },
+                "getElement": {
+                  "summary": "5. get_element",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 4,
+                    "method": "tools/call",
+                    "params": {
+                      "name": "get_element",
+                      "arguments": {
+                        "id": "wall-L3-001"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result, as a server-sent event"
+          },
+          "202": {
+            "description": "Notification accepted"
+          },
+          "401": {
+            "description": "Missing or wrong key"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Close the session",
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Mcp-Session-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The session to close."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Closed"
+          },
+          "401": {
+            "description": "Missing or wrong key"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  }
+}

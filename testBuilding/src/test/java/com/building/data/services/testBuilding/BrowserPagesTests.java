@@ -46,12 +46,36 @@ class BrowserPagesTests {
 	}
 
 	@Test
+	void swaggerUiLoadsTheDescriptionAndSendsWhatMcpAccepts() throws Exception {
+		assertThat(resource("static/swagger-ui.html")).contains("url: 'openapi.json'",
+				"request.headers['Accept'] = 'application/json, text/event-stream';");
+	}
+
+	@Test
+	void theDemoPageOfTheSwaggerUiFilesIsHidden() throws Exception {
+		assertThat(send("GET", "/webjars/swagger-ui/5.36.0/index.html", null, null).statusCode()).isEqualTo(404);
+	}
+
+	@Test
+	void theOperationsThatNeedTheKeySaySo() throws Exception {
+		JsonNode paths = JSON.readTree(resource("static/openapi.json")).path("paths");
+
+		for (JsonNode operation : List.of(paths.path("/graphql").path("post"), paths.path("/mcp").path("post"),
+				paths.path("/mcp").path("delete"))) {
+			assertThat(operation.path("security").path(0).has("apiKey")).isTrue();
+		}
+	}
+
+	@Test
 	void everyGraphQlExampleReturnsData() throws Exception {
-		for (JsonNode example : examples("/graphql")) {
+		List<JsonNode> examples = examples("/graphql");
+		assertThat(examples).hasSize(3);
+		for (JsonNode example : examples) {
 			HttpResponse<String> reply = send("POST", "/graphql", example.toString(), null);
 
 			assertThat(reply.statusCode()).isEqualTo(200);
 			assertThat(JSON.readTree(reply.body()).has("errors")).as(reply.body()).isFalse();
+			assertThat(reply.body()).contains("\"id\":");
 		}
 	}
 

@@ -51,8 +51,8 @@ curl http://localhost:8080/graphql \
   -d '{"query":"{ element(id: \"room-L3-010\") { name walls { id } } }"}'
 ```
 
-There is no home page, so opening `http://localhost:8080` in a browser shows
-"Whitelabel Error Page". That is expected.
+Open `http://localhost:8080` in a browser for the homepage, with links to Swagger
+UI and GraphiQL; see [Testing in the browser](#testing-in-the-browser).
 
 To run the packaged jar, or use another port:
 

@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 @SpringBootTest(classes = TestBuildingApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GraphiQlConfigTests {
@@ -29,7 +30,13 @@ class GraphiQlConfigTests {
 
 		assertThat(reply.statusCode()).isEqualTo(200);
 		assertThat(reply.uri().getQuery()).isEqualTo("path=/graphql");
-		assertThat(reply.body()).contains(GraphiQlConfig.CHANGED).doesNotContain(GraphiQlConfig.ORIGINAL);
+		assertThat(reply.body()).contains("initialHeaders: undefined,")
+				.doesNotContain("initialHeaders: initialHeaders");
+	}
+
+	@Test
+	void refusesAPageWithoutTheLineToChange() {
+		assertThatIllegalStateException().isThrownBy(() -> GraphiQlConfig.changed("<html></html>"));
 	}
 
 }

@@ -24,7 +24,8 @@ class GraphiQlConfig {
 
 	static final String ORIGINAL = "initialHeaders: initialHeaders,";
 
-	static final String CHANGED = "initialHeaders: xsrfToken ? initialHeaders : undefined,";
+	/** The page's own starting headers only carry a CSRF token, which this service has no use for. */
+	static final String CHANGED = "initialHeaders: undefined,";
 
 	@Bean
 	RouterFunction<ServerResponse> graphiQl(@Value("${spring.graphql.http.path:/graphql}") String graphQlPath)
@@ -34,9 +35,12 @@ class GraphiQlConfig {
 		return RouterFunctions.route().GET("/graphiql", handler::handleRequest).build();
 	}
 
+	private static String page() throws IOException {
+		return changed(new ClassPathResource("graphiql/index.html").getContentAsString(StandardCharsets.UTF_8));
+	}
+
 	/** Fails at startup if an upgrade has changed the line, rather than losing the change. */
-	static String page() throws IOException {
-		String page = new ClassPathResource("graphiql/index.html").getContentAsString(StandardCharsets.UTF_8);
+	static String changed(String page) {
 		if (!page.contains(ORIGINAL)) {
 			throw new IllegalStateException("The GraphiQL page no longer has the line: " + ORIGINAL);
 		}
